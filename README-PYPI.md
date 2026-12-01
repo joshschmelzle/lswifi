@@ -62,7 +62,7 @@ Print and add detected AP names column in output:
 > lswifi --ap-names
 ```
 
-Print and add detected AP names and QBSS column in output (try adding --mfp or --tpc too!):
+Print and add detected AP names and QBSS column in output (try adding --tpc too!):
 
 ``` {.sourceCode .bash}
 > lswifi --ap-names --qbss
@@ -295,6 +295,8 @@ options:
   --no-update-check     skip the PyPI version check, which runs at most once a day. LSWIFI_NO_UPDATE_CHECK=1 also turns it off
   --debug               print debug messages
 ```
+
+`lswifi -h` lists only the flags your platform supports: `--uptime` is Windows-only and absent elsewhere, and `--supported` (Windows-only interface capabilities) is deliberately hidden from help.
 
 Upgrading
 ---------

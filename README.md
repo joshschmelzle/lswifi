@@ -163,7 +163,7 @@ To compare antennas, adapters or placements, run the same command once per setup
 > lswifi --rssi-stats -n 60 --json antenna-b.json
 ```
 
-You can also measure a BSSID you aren't connected to with `-bssid` (full address, or a 1-to-6-octet prefix to measure a whole multi-AP network), or every BSSID of an SSID with `-include`. A run can take several minutes because only real scans count as samples. What counts as a sample, the full summary and JSON fields, and the multi-BSSID table: [docs/RSSI_STATS.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/RSSI_STATS.md).
+You can also measure a BSSID you aren't connected to with `-bssid` (full address, or a prefix of 1 to 6 octets, such as an OUI, which measures every BSSID that starts with it), or every BSSID of a network by SSID with `-include`. A run can take several minutes because only real scans count as samples. What counts as a sample, the full summary and JSON fields, and the multi-BSSID table: [docs/RSSI_STATS.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/RSSI_STATS.md).
 
 ### Save and share results
 
