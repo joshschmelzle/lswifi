@@ -18,7 +18,7 @@ Steps:
 1. Check for open issues or open a fresh issue to start a discussion around a feature idea or bug.
 2. Fork the repository on GitHub to start making your changes.
 3. Please write a test which shows that the bug was fixed or that the feature works as expected.
-4. Check that your code follows the [Style Guide](https://github.com/joshschmelzle/lswifi/blob/main/STYLEGUIDE.md).
+4. Check that your code follows the [Style Guide](https://github.com/joshschmelzle/lswifi/blob/main/docs/STYLEGUIDE.md).
 5. Send a pull request.
 
 ## Good Bug Reports
@@ -53,7 +53,7 @@ Please be aware of the following things when filing bug reports:
    - Tell us **what version you're using**, and
      **how you installed it**. Different versions behave
      differently and have different bugs.
-   - Tell us **what NIC and driver** you're running this package with. Use `netsh wlan show drivers` to retrieve.
+   - Tell us **what OS, NIC and driver** you're running this package with. On Windows use `netsh wlan show drivers`; `lswifi --get-interfaces` prints the interface details lswifi sees on all platforms.
    - **Provide a packet capture** that includes a beacon from the wireless network you have issues with.
 
    If you do not provide all of these things, it can take us much longer to
