@@ -13,6 +13,7 @@ Dependencies
 
 - Goal is to have no dependencies on external library.
 - Anything in the Python Standard Library is safe to use.
+- One accepted exception: on macOS, `lswifi` depends on the PyObjC CoreWLAN and CoreLocation bindings, since CoreWLAN is only reachable through them. Windows and Linux stay stdlib-only.
 
 Python Naming conventions
 -------------------------

@@ -407,14 +407,19 @@ FAQs
 ----
 
 1. What OSes and Python versions are required to run `lswifi`?
-    - Windows 10+ and Python 3.11 are the current minimum versions I'm willing to support (subject to change based on the [official Python release cycle](https://devguide.python.org/versions/)).
+    - Windows 10+, macOS (preview), and Linux (preview). Python 3.11 is the current minimum version I'm willing to support (subject to change based on the [official Python release cycle](https://devguide.python.org/versions/)).
     - Windows 11 and a capable interface is required for 6 GHz support. Don't have 6 GHz capable interface? Try `lswifi -rnr` with multi-band 6 GHz APs nearby.
-2. Can you get add information from radio tap headers?
-    - Currently there is not a way to get radio tap headers from Native Wifi wlanapi.h.
+    - On macOS, lswifi needs a code-signed Python, such as the [python.org installer](https://www.python.org/downloads/macos/), to see SSIDs, BSSIDs, and information elements. See the macOS notes above.
+    - On Linux, run `sudo lswifi` to trigger a fresh scan; without it, lswifi shows the kernel's cached results. See the Linux notes above.
+2. Can you get additional information from radio tap headers?
+    - Not from a live scan on any platform: Windows Native Wifi (wlanapi.h), macOS CoreWLAN, and Linux nl80211 managed-mode scans all return processed BSS entries, not raw 802.11 frames with radio tap headers.
+    - `-decode` reads radio tap headers from capture files. Capture frames on a monitor-mode interface with an external tool (a standard trick on Linux), then `lswifi -decode capture.pcapng` parses the headers: signal and noise dBm, data rate, frequency and channel, and flags such as FCS presence. lswifi itself cannot put an interface into monitor mode.
+    - `-export` goes the other way: it writes a pcapng with synthetic radio tap headers built from scan results. That is why those files say "Not a monitor mode packet capture" (see below).
 3. Do I need to install `lswifi` in a virtual environment (venv)?
-   - Only if you want to. Installing in a venv is optional and not necessary. `lswifi` currently has zero dependencies outside of the included standard library with Python.
+   - Only if you want to. Installing in a venv is optional and not necessary. On Windows and Linux, `lswifi` has zero dependencies outside of the included standard library with Python. On macOS, pip also installs the PyObjC CoreWLAN and CoreLocation bindings.
+   - A venv is the practical choice in two cases: some Linux distributions refuse a system-wide `pip install` (PEP 668, "externally-managed-environment"), so use a venv or `pipx`; and on macOS, build the venv from a code-signed Python (e.g. the python.org installer), since uv, Homebrew, and pyenv interpreters can't be granted Location Services.
 4. When I try to run `lswifi` from my Windows terminal I see an error that says `'lswifi' is not recognized as an internal or external command operable program or batch file.`?
-   - Either `lswifi` is not installed, or the Python Scripts directory is not in the PATH environment variable.
+   - Either `lswifi` is not installed, or the Python Scripts directory is not in the PATH environment variable. The same applies on macOS and Linux: pip puts `lswifi` in the interpreter's or the user site's `bin` directory (often `~/.local/bin`), which must be on the PATH.
    - To fix ensure the Scripts directory is included in the [PATH environment variable](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_environment_variables) and `lswifi.exe` exists in said folder.
    - Here is an example for how to find the Scripts directory (this directory needs to be on the PATH):
 
@@ -428,7 +433,7 @@ FAQs
    ```
 
 5. What does "Not a monitor mode packet capture" in `<file>.pcapng` capture file properties mean?
-   - Wi-Fi frames captured via Windows Native Wifi API (wlanapi.dll). Not a traditional direct over-the-air monitor mode capture; data is processed by Windows driver stack which may combine or modify information from beacons and probe responses.
+   - Wi-Fi frames captured via the OS Wi-Fi scan API (Windows Native Wifi wlanapi.dll, macOS CoreWLAN, Linux nl80211). Not a traditional direct over-the-air monitor mode capture; data is processed by the OS and driver stack which may combine or modify information from beacons and probe responses.
 
 
 Contributing
