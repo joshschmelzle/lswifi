@@ -1,7 +1,7 @@
 --rssi-stats Internals
 ======================
 
-Deeper mechanics behind `lswifi --rssi-stats`. For the quick start, see Usage in the README.
+How `lswifi --rssi-stats` counts samples, computes summary fields, and formats `--json` and multi-BSSID output. For basic usage, see Usage in the README.
 
 What counts as a sample
 -----------------------

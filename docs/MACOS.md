@@ -1,7 +1,7 @@
 macOS Notes
 ===========
 
-`lswifi` scans on macOS through Apple's CoreWLAN framework; the CoreWLAN and CoreLocation bindings install with it.
+`lswifi` scans on macOS through Apple's CoreWLAN framework; the CoreWLAN and CoreLocation bindings install alongside lswifi.
 
 Before installing, pick a code-signed Python, such as the [python.org installer](https://www.python.org/downloads/macos/). macOS hides SSIDs, BSSIDs, and information elements unless the interpreter has a Location Services grant, and uv, Homebrew, and pyenv builds can't be granted (see below).
 

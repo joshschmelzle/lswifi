@@ -5,7 +5,7 @@
   <img alt="lswifi logo" src="https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/lswifi_orange_crop.png" width="400">
 </picture>
 
-`lswifi` is a CLI Wi-Fi scanner for Windows, macOS, and Linux that shows more about nearby networks than the built-in tools do, right in your terminal. Run one command and you get each network's signal strength, which security it actually requires (WPA2, WPA3, OWE, enterprise), the 802.11 standards the access point supports, channel width, and more. With a capable adapter, it covers the 2.4, 5, and 6 GHz bands.
+`lswifi` is a CLI-centric Wi-Fi scanning tool for Windows, macOS, and Linux. The scan table shows more about nearby networks than built-in tools (e.g. `netsh wlan show networks`): Received Signal Strength Indicator (RSSI), the security each network requires (WPA2, WPA3, OWE, enterprise), the 802.11 standards and amendments each AP advertises, channel and width, and more. With capable Wi-Fi adapters, lswifi shows networks in the 2.4 GHz, 5 GHz, and 6 GHz bands.
 
 This is what `lswifi` prints (example names; your table will look the same):
 
@@ -23,7 +23,7 @@ This is what `lswifi` prints (example names; your table will look the same):
                   Lab-IoT  00:00:5e:00:53:06(*)  -44   be   161@20   5.805  4   d/e/h/i/k/u/v/w    WPA2/3    PSK,SAE             CCMP-128    Cap
 ```
 
-Every column is measured or decoded per network: RSSI in dBm, PHY generation (`b`/`g`/`n`/`ac`/`ax`/`be`), channel and width (`44@20`), spatial streams, the 802.11 amendments the AP advertises, the security generation, the key-management methods (AKMs) actually offered, the pairwise/group ciphers, and whether management frame protection is required.
+Every column is measured or decoded per network: RSSI in dBm, PHY generation (`b`/`g`/`n`/`ac`/`ax`/`be`), channel and width (`44@20`), spatial streams, the 802.11 amendments the AP advertises, the security generation, the key-management methods (AKMs) offered, the pairwise/group ciphers, and whether management frame protection is required.
 
 Requirements
 ------------
@@ -32,7 +32,7 @@ Requirements
 | -------- | ----- | ------ |
 | Windows 10+ | Python 3.11+ | Windows 11 and a capable interface for 6 GHz |
 | macOS | Python 3.11+, code-signed (e.g. the [python.org installer](https://www.python.org/downloads/macos/)) | Needs a Location Services grant; uv, Homebrew, and pyenv interpreters can't be granted |
-| Linux | Python 3.11+ | `sudo lswifi` triggers a fresh scan; without it you get the kernel's cached results |
+| Linux | Python 3.11+ | `sudo lswifi` triggers a fresh scan; without root you get the kernel's cached results |
 
 Python 3.11 is the current minimum I'm willing to support (subject to change based on the [official Python release cycle](https://devguide.python.org/versions/)). No 6 GHz capable interface? Try `lswifi -rnr` with multi-band 6 GHz APs nearby.
 
@@ -54,9 +54,9 @@ On macOS, create your environment from a code-signed interpreter before installi
 macOS
 -----
 
-`lswifi` scans through Apple's CoreWLAN framework; the CoreWLAN bindings install with it (`python3 -m pip install lswifi`). macOS hides SSIDs, BSSIDs, and information elements unless Python has a Location Services grant. Use a code-signed Python such as the [python.org installer](https://www.python.org/downloads/macos/); uv, Homebrew, and pyenv builds can't be granted. On first scan `lswifi` triggers the permission prompt; if none appears, add the interpreter it names in System Settings > Privacy & Security > Location Services. Without a grant, one stderr warning names the state (`denied`, `not determined`, `not code-signed`, ...), and `--get-interfaces` prints it too. RSSI and channel still show, and `--json` output is unaffected because the warning goes to stderr.
+`lswifi` scans through Apple's CoreWLAN framework; the CoreWLAN and CoreLocation bindings install alongside lswifi (`python3 -m pip install lswifi`). macOS hides SSIDs, BSSIDs, and information elements unless Python has a Location Services grant. Use a code-signed Python such as the [python.org installer](https://www.python.org/downloads/macos/); uv, Homebrew, and pyenv builds can't be granted. On first scan `lswifi` triggers the permission prompt; if none appears, add the interpreter lswifi names in the warning to System Settings > Privacy & Security > Location Services. Without a grant, one stderr warning names the state (`denied`, `not determined`, `not code-signed`, ...), and `--get-interfaces` prints the same state. RSSI and channel still show, and `--json` output is unaffected because the warning goes to stderr.
 
-Known limitations: open and WEP networks can both show `NONE?` (CoreWLAN hides the capability bits), some columns (supported rates, link quality, TSF, AP uptime) are unavailable, and `beaconInterval` is in time units despite the docs. Full details, the complete grant-state list, and the `--watchevents` event set: [docs/MACOS.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/MACOS.md).
+Known limitations: open and WEP networks can both show `NONE?` (CoreWLAN hides the capability bits), some columns (supported rates, link quality, TSF, AP uptime) are unavailable, and `beaconInterval` is in time units despite the docs. See [docs/MACOS.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/MACOS.md) for the grant-state list, the full limitations, and the macOS `--watchevents` events.
 
 Linux
 -----
@@ -69,14 +69,14 @@ $ sudo lswifi
 
 Triggering a scan needs root (`CAP_NET_ADMIN`). Without it, `lswifi` shows the kernel's cached results, which may be stale or empty.
 
-Known limitations: 6 GHz visibility depends on adapter, driver, firmware, and regulatory domain; some drivers report signal only on a 0-100 scale (unknown RSSI); `--supported` is not available. Full details, the scan-privilege mechanics, and the `--watchevents` event set: [docs/LINUX.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/LINUX.md).
+Known limitations: 6 GHz visibility depends on adapter, driver, firmware, and regulatory domain; some drivers report signal only on a 0-100 scale (unknown RSSI); `--supported` is not available. See [docs/LINUX.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/LINUX.md) for the scan-privilege mechanics, the full limitations, and the Linux `--watchevents` events.
 
 Usage
 -----
 
-The `>` marks a shell prompt: type only what comes after it. macOS and Linux shells show `$` instead.
+In examples, `>` is a shell prompt: type the command after the `>`. macOS and Linux shells show `$` instead.
 
-### Scan and filter
+### Filtering
 
 ```bash
 > lswifi                  # all nearby networks (stronger than -82 dBm)
@@ -86,7 +86,7 @@ The `>` marks a shell prompt: type only what comes after it. macOS and Linux she
 > lswifi -g               # only 2.4 GHz; also -a (5 GHz) and -six (6 GHz)
 ```
 
-### Look closer at one network
+### One network in detail
 
 ```bash
 > lswifi -ies 00:00:00:00:00:00   # decoded 802.11 information elements for a BSSID (exact match)
@@ -94,7 +94,7 @@ The `>` marks a shell prompt: type only what comes after it. macOS and Linux she
 
 ![Decoded information elements printed for one network](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/information_elements.gif "animation showing printing verbose information for a particular BSSID")
 
-### Add columns and alternate views
+### Extra columns
 
 ```bash
 > lswifi --ap-names             # add an AP name column (names are cached locally)
@@ -121,7 +121,7 @@ Add `--json` to get one JSON object per event on stdout (NDJSON) instead of log 
 
 Every object has `timestamp` (local time with UTC offset, like the scan export), `interface_mac` and `event`, then `bssid`, `freq_mhz`, `ssid` and `rssi` when known, then event-specific keys such as `channel`, `width_mhz`, `band`, `noise`, `tx_rate_mbps`, `scan_bssid_count`, `scan_frequency_count`, `old_*` values, `reason_code`/`reason_text`, `roam`, `roam_type` and `*_ms` join timing. Keys that are unknown or do not apply are left out rather than set to `null`. Numbers are numbers. If the SSID is not valid UTF-8, `ssid` uses replacement characters and `ssid_hex` has the raw octets.
 
-### Measure signal stability
+### RSSI stats
 
 Keep the device and AP still, then run:
 
@@ -163,9 +163,9 @@ To compare antennas, adapters or placements, run the same command once per setup
 > lswifi --rssi-stats -n 60 --json antenna-b.json
 ```
 
-You can also measure a BSSID you aren't connected to with `-bssid` (full address, or a prefix of 1 to 6 octets, such as an OUI, which measures every BSSID that starts with it), or every BSSID of a network by SSID with `-include`. A run can take several minutes because only real scans count as samples. What counts as a sample, the full summary and JSON fields, and the multi-BSSID table: [docs/RSSI_STATS.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/RSSI_STATS.md).
+You can also measure a BSSID you aren't connected to with `-bssid` (full address, or a prefix of 1 to 6 octets, such as an OUI, which measures every BSSID that starts with it), or every BSSID of a network by SSID with `-include`. A run can take several minutes because only real scans count as samples. Sample counting, the summary and JSON fields, and the multi-BSSID table are covered in [docs/RSSI_STATS.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/RSSI_STATS.md).
 
-### Save and share results
+### Export and decode
 
 ```bash
 > lswifi --json              # print scan results as JSON
@@ -177,7 +177,7 @@ You can also measure a BSSID you aren't connected to with `-bssid` (full address
 Why lswifi over the built-in tools?
 -----------------------------------
 
-Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. `lswifi` still goes further: it decodes the information elements themselves, exposes the amendments and per-network security details the table above shows, filters and exports for scripting, caches AP names you label once in an ethers file, and gives you the same decoded output on all three operating systems.
+Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. lswifi decodes the information elements themselves, prints the amendments and per-network security details shown in the table above, filters and exports for scripting, caches AP names you label once in an ethers file, and gives the same output on Windows, macOS, and Linux.
 
 CLI options
 -----------
@@ -242,12 +242,12 @@ options:
   --debug               print debug messages
 ```
 
-`lswifi -h` lists only the flags your platform supports: `--uptime` is Windows-only and absent elsewhere, and `--supported` (Windows-only interface capabilities) is deliberately hidden from help.
+`lswifi -h` lists only the flags your platform supports: `--uptime` is Windows-only and absent elsewhere, and `--supported` (Windows-only interface capabilities) is hidden from help.
 
 Tab completion
 --------------
 
-`lswifi completion bash|zsh|fish|powershell` prints a completion script for your shell. Setup walkthroughs for each shell: [docs/TAB_COMPLETION.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/TAB_COMPLETION.md).
+`lswifi completion bash|zsh|fish|powershell` prints a completion script for your shell. Setup instructions per shell: [docs/TAB_COMPLETION.md](https://github.com/joshschmelzle/lswifi/blob/main/docs/TAB_COMPLETION.md).
 
 Upgrading
 ---------
@@ -266,7 +266,7 @@ On macOS and Linux, use `python3` in place of `python` when that is your interpr
 > lswifi -version
 ```
 
-To install a specific version, pin it by number; the [releases page](https://github.com/joshschmelzle/lswifi/releases) lists what exists:
+To install a specific version, pin the version number; the [releases page](https://github.com/joshschmelzle/lswifi/releases) lists what exists:
 
 ```bash
 > python -m pip install "lswifi==<version>"
@@ -277,7 +277,7 @@ FAQs
 
 1. What OSes and Python versions are required to run `lswifi`?
     - Windows 10+, macOS, and Linux. See the Requirements table above. Python 3.11 is the current minimum version I'm willing to support (subject to change based on the [official Python release cycle](https://devguide.python.org/versions/)).
-    - Windows 11 and a capable interface are required for 6 GHz support. Don't have a 6 GHz capable interface? Try `lswifi -rnr` with multi-band 6 GHz APs nearby.
+    - Windows 11 and a capable interface is required for 6 GHz support. Don't have 6 GHz capable interface? Try `lswifi -rnr` with multi-band 6 GHz APs nearby.
     - On macOS, lswifi needs a code-signed Python, such as the [python.org installer](https://www.python.org/downloads/macos/), to see SSIDs, BSSIDs, and information elements. See the macOS notes above.
     - On Linux, run `sudo lswifi` to trigger a fresh scan; without it, lswifi shows the kernel's cached results. See the Linux notes above.
 2. Can you get additional information from radio tap headers?

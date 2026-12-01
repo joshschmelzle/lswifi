@@ -233,7 +233,7 @@ Then restart PowerShell or reload your profile:
 Why lswifi over the built-in tools?
 -----------------------------------
 
-Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. `lswifi` still goes further: it decodes the information elements themselves, exposes the amendments and per-network security details, filters and exports for scripting, and gives you the same decoded output on all three operating systems.
+Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. lswifi decodes the information elements themselves, prints the amendments and per-network security details shown in the scan table, filters and exports for scripting, and gives the same output on Windows, macOS, and Linux.
 
 CLI options
 -----------
@@ -296,7 +296,7 @@ options:
   --debug               print debug messages
 ```
 
-`lswifi -h` lists only the flags your platform supports: `--uptime` is Windows-only and absent elsewhere, and `--supported` (Windows-only interface capabilities) is deliberately hidden from help.
+`lswifi -h` lists only the flags your platform supports: `--uptime` is Windows-only and absent elsewhere, and `--supported` (Windows-only interface capabilities) is hidden from help.
 
 Upgrading
 ---------
