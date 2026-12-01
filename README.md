@@ -5,9 +5,9 @@
   <img alt="lswifi logo" src="https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/lswifi_orange_crop.png" width="400">
 </picture>
 
-`lswifi` is a CLI-centric Wi-Fi scanning tool for Windows, macOS, and Linux. The scan table shows more about nearby networks than built-in tools (e.g. `netsh wlan show networks`): Received Signal Strength Indicator (RSSI), the security each network requires (WPA2, WPA3, OWE, enterprise), the 802.11 standards and amendments each AP advertises, channel and width, and more. With capable Wi-Fi adapters, lswifi shows networks in the 2.4 GHz, 5 GHz, and 6 GHz bands.
+`lswifi` is a CLI-centric Wi-Fi scanning tool for Windows, macOS, and Linux. The scan table shows more about nearby networks than built-in tools (e.g. `netsh wlan show networks`): Received Signal Strength Indicator (RSSI), the security each network requires (WPA2, WPA3, OWE, Enterprise), the 802.11 standards and amendments each AP advertises, channel and width, and more. With capable Wi-Fi adapters, lswifi shows networks in the 2.4 GHz, 5 GHz, and 6 GHz bands.
 
-This is what `lswifi` prints (example names; your table will look the same):
+This is an example of what `lswifi` prints:
 
 ```bash
 > lswifi
@@ -23,7 +23,7 @@ This is what `lswifi` prints (example names; your table will look the same):
                   Lab-IoT  00:00:5e:00:53:06(*)  -44   be   161@20   5.805  4   d/e/h/i/k/u/v/w    WPA2/3    PSK,SAE             CCMP-128    Cap
 ```
 
-Every column is measured or decoded per network: RSSI in dBm, PHY generation (`b`/`g`/`n`/`ac`/`ax`/`be`), channel and width (`44@20`), spatial streams, the 802.11 amendments the AP advertises, the security generation, the key-management methods (AKMs) offered, the pairwise/group ciphers, and whether management frame protection is required.
+Every column is measured or decoded per network: RSSI in dBm, PHY generation, channel and width, spatial streams, the 802.11 amendments the AP advertises, the security generation, the key-management methods (AKMs) offered, the pairwise/group ciphers, and whether management frame protection is required.
 
 Requirements
 ------------
@@ -43,9 +43,9 @@ Installation
 > python -m pip install lswifi
 ```
 
-Note: the Python Scripts directory must be on the PATH environment variable (see FAQ 4 below).
+Note: the Python Scripts directory must be on the PATH environment variable (see FAQ 4).
 
-On macOS, create your environment from a code-signed interpreter before installing, because macOS hides SSIDs, BSSIDs, and information elements otherwise (see the macOS notes below and FAQ 3).
+On macOS, create your environment from a code-signed interpreter before installing, because macOS hides SSIDs, BSSIDs, and information elements otherwise (see the macOS section and FAQ 3).
 
 ![Installing lswifi with pip, shown in a terminal](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/pip_install.gif "animation showing install of lswifi")
 
@@ -102,7 +102,7 @@ In examples, `>` is a shell prompt: type the command after the `>`. macOS and Li
 > lswifi --rnr                  # alternate table built from 6 GHz Reduced Neighbor Reports
 ```
 
-`--tpc`, `--period`, and `-d` add transmit power, beacon period, and country code columns; the full list is in CLI options below.
+`--tpc`, `--period`, and `-d` add transmit power, beacon period, and country code columns; the full list is in the CLI options section.
 
 ### Watch events
 
@@ -177,7 +177,7 @@ You can also measure a BSSID you aren't connected to with `-bssid` (full address
 Why lswifi over the built-in tools?
 -----------------------------------
 
-Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. lswifi decodes the information elements themselves, prints the amendments and per-network security details shown in the table above, filters and exports for scripting, caches AP names you label once in an ethers file, and gives the same output on Windows, macOS, and Linux.
+Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. lswifi decodes the information elements themselves, prints the amendments and per-network security details shown in the scan table, filters and exports for scripting, caches AP names you label once in an ethers file, and gives the same output on Windows, macOS, and Linux.
 
 CLI options
 -----------
@@ -276,14 +276,14 @@ FAQs
 ----
 
 1. What OSes and Python versions are required to run `lswifi`?
-    - Windows 10+, macOS, and Linux. See the Requirements table above. Python 3.11 is the current minimum version I'm willing to support (subject to change based on the [official Python release cycle](https://devguide.python.org/versions/)).
+    - Windows 10+, macOS, and Linux. See the Requirements table. Python 3.11 is the current minimum version I'm willing to support (subject to change based on the [official Python release cycle](https://devguide.python.org/versions/)).
     - Windows 11 and a capable interface is required for 6 GHz support. Don't have 6 GHz capable interface? Try `lswifi -rnr` with multi-band 6 GHz APs nearby.
-    - On macOS, lswifi needs a code-signed Python, such as the [python.org installer](https://www.python.org/downloads/macos/), to see SSIDs, BSSIDs, and information elements. See the macOS notes above.
-    - On Linux, run `sudo lswifi` to trigger a fresh scan; without it, lswifi shows the kernel's cached results. See the Linux notes above.
+    - On macOS, lswifi needs a code-signed Python, such as the [python.org installer](https://www.python.org/downloads/macos/), to see SSIDs, BSSIDs, and information elements. See the macOS section.
+    - On Linux, run `sudo lswifi` to trigger a fresh scan; without it, lswifi shows the kernel's cached results. See the Linux section.
 2. Can you get additional information from radio tap headers?
     - Not from a live scan on any platform: Windows Native Wifi (wlanapi.h), macOS CoreWLAN, and Linux nl80211 managed-mode scans all return processed BSS entries, not raw 802.11 frames with radio tap headers.
     - `-decode` reads radio tap headers from capture files. Capture frames on a monitor-mode interface with an external tool (a standard trick on Linux), then `lswifi -decode capture.pcapng` parses the headers: signal and noise dBm, data rate, frequency and channel, and flags such as FCS presence. lswifi itself cannot put an interface into monitor mode.
-    - `-export` goes the other way: it writes a pcapng with synthetic radio tap headers built from scan results. That is why those files say "Not a monitor mode packet capture" (see below).
+    - `-export` goes the other way: it writes a pcapng with synthetic radio tap headers built from scan results. That is why those files say "Not a monitor mode packet capture" (see FAQ 5).
 3. Do I need to install `lswifi` in a virtual environment (venv)?
     - Only if you want to. Installing in a venv is optional and not necessary. On Windows and Linux, `lswifi` has zero dependencies outside of the included standard library with Python. On macOS, pip also installs the PyObjC CoreWLAN and CoreLocation bindings.
     - A venv is the practical choice in two cases: some Linux distributions refuse a system-wide `pip install` (PEP 668, "externally-managed-environment"), so use a venv or `pipx`; and on macOS, build the venv from a code-signed Python (e.g. the python.org installer), since uv, Homebrew, and pyenv interpreters can't be granted Location Services.
