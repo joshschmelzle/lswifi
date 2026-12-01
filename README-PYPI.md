@@ -1,10 +1,8 @@
 ![pypi-badge](https://img.shields.io/pypi/v/lswifi) ![pypi-format](https://img.shields.io/pypi/format/lswifi) ![pypi-implementation](https://img.shields.io/pypi/implementation/lswifi) ![pypi-version](https://img.shields.io/pypi/pyversions/lswifi) ![coverage-badge](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/coverage.svg) [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](https://github.com/joshschmelzle/lswifi/blob/main/CODE_OF_CONDUCT.md)
 
-<img src="https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/lswifi_orange_crop.png" width="400">
+<img alt="lswifi logo" src="https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/lswifi_orange_crop.png" width="400">
 
 `lswifi` is a CLI-centric Wi-Fi scanning tool for Windows, macOS, and Linux that provides more information about nearby Wi-Fi networks than built-in tools (e.g. `netsh wlan show networks`). Examples include Received Signal Strength Indicator (RSSI), showing security AKMs and ciphers, decoding 802.11 IEs, revealing 6 GHz Reduced Neighbor Reports, and more. With capable Wi-Fi adapters, lswifi can detect and show networks in 2.4 GHz, 5 GHz, and 6 GHz bands.
-
-Note: Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. `lswifi` still offers additional information, parsing, filtering, and output options.
 
 Installation
 ------------
@@ -15,7 +13,7 @@ Note: The Python Scripts directory must be added to the PATH environment variabl
 > python -m pip install lswifi
 ```
 
-![alt](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/pip_install.gif "animation showing install of lswifi")
+![Installing lswifi with pip, shown in a terminal](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/pip_install.gif "animation showing install of lswifi")
 
 macOS: same install, `python3 -m pip install lswifi`; the CoreWLAN and CoreLocation bindings come with it. macOS hides SSIDs, BSSIDs, and information elements unless Python has a Location Services grant. lswifi needs a code-signed Python, such as the [python.org installer](https://www.python.org/downloads/macos/); uv, Homebrew, and pyenv builds can't be granted. Enable Python in System Settings > Privacy & Security > Location Services. If the prompt never appears, use the + button to add the Python interpreter lswifi runs under and turn it on. The warning prints that interpreter's path. Without a grant, one warning on stderr names the state. `--get-interfaces` prints `Location Services:` and the state.
 
@@ -48,7 +46,7 @@ Output verbose information (including Information Elements) for BSSID `00:00:00:
 > lswifi -ies 00:00:00:00:00:00
 ```
 
-![alt](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/information_elements.gif "animation showing printing verbose information for a particular BSSID")
+![Decoded information elements printed for one network](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/information_elements.gif "animation showing printing verbose information for a particular BSSID")
 
 Print help information:
 
@@ -56,7 +54,7 @@ Print help information:
 > lswifi -h
 ```
 
-![alt](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/help_menu.gif "animation showing printing help for lswifi")
+![Help output printed in a terminal](https://raw.githubusercontent.com/joshschmelzle/lswifi/main/docs/help_menu.gif "animation showing printing help for lswifi")
 
 Print and add detected AP names column in output:
 
@@ -64,7 +62,7 @@ Print and add detected AP names column in output:
 > lswifi --ap-names
 ```
 
-Print and add detected AP names and QBSS column in output (try adding --mfp or --tpc too!):
+Print and add detected AP names and QBSS column in output (try adding --tpc too!):
 
 ``` {.sourceCode .bash}
 > lswifi --ap-names --qbss
@@ -232,10 +230,10 @@ Then restart PowerShell or reload your profile:
 . $PROFILE
 ```
 
-Update check
-------------
+Why lswifi over the built-in tools?
+-----------------------------------
 
-lswifi checks PyPI for a newer release at most once a day and, when there is one, prints a note on stderr with the upgrade command. It never writes to stdout, so `--json`, `--csv` and `-raw` output are unchanged, and it stays quiet when PyPI can't be reached. To turn it off, pass `--no-update-check` or set the `LSWIFI_NO_UPDATE_CHECK=1` environment variable.
+Recent versions of Windows add OFDM rates, RSSI, AKMs and ciphers, QBSS, and limited RNR information to `netsh wlan` output. lswifi decodes the information elements themselves, prints the amendments and per-network security details shown in the scan table, filters and exports for scripting, and gives the same output on Windows, macOS, and Linux.
 
 CLI options
 -----------
@@ -297,6 +295,8 @@ options:
   --no-update-check     skip the PyPI version check, which runs at most once a day. LSWIFI_NO_UPDATE_CHECK=1 also turns it off
   --debug               print debug messages
 ```
+
+`lswifi -h` lists only the flags your platform supports: `--uptime` is Windows-only and absent elsewhere, and `--supported` (Windows-only interface capabilities) is hidden from help.
 
 Upgrading
 ---------
