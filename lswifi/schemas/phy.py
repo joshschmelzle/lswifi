@@ -25,6 +25,7 @@ _PHY_RANK = {
     "VHT": 4,
     "HE": 5,
     "EHT": 6,
+    "UHR": 7,
 }
 
 
@@ -73,6 +74,8 @@ class PHYType:
         self.value = value
 
     def get_amendment(self):
+        if self.value == "UHR":
+            return "bn"
         if self.value == "EHT":
             return "be"
         if self.value == "HE":
@@ -93,6 +96,8 @@ class PHYType:
         """
         https://www.wi-fi.org/discover-wi-fi/wi-fi-certified-6
         """
+        if self.value == "UHR":
+            return "8"
         if self.value == "EHT":
             return "7"
         if self.value == "HE":

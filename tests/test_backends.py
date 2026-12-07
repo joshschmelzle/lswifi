@@ -369,6 +369,10 @@ class TestRatesFallback:
         ies = bytes([1, 5, 0x8C, 0x12, 0x98, 0x80 | 123, 0x80 | 127])
         assert get_rateset_from_ies(ies) == [0x800C, 0x12, 0x8018]
 
+    def test_uhr_phy_selector_is_skipped(self):
+        ies = bytes([1, 4, 0x8C, 0x12, 0x98, 0x80 | 120])
+        assert get_rateset_from_ies(ies) == [0x800C, 0x12, 0x8018]
+
     def test_truncated_element_is_ignored(self):
         ies = bytes([1, 2, 0x82, 0x84, 50, 4, 0x0C])
         assert get_rateset_from_ies(ies) == [0x8002, 0x8004]

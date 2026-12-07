@@ -228,6 +228,16 @@ EXTENSION_IE_DICT = {
     134: "(134) AID Bitmap",  # P802.11be_D6.0
     135: "(135) Bandwidth Indication",  # P802.11be_D6.0
     141: "(141) TWT Information Extension",  # P802.11be_D6.0
+    151: "(151) UHR Operation",
+    152: "(152) UHR Capabilities",
+    153: "(153) MAPC",
+    154: "(154) SMD Information",
+    155: "(155) SMD BSS Transition Parameters",
+    156: "(156) Extended Channel Usage",
+    157: "(157) UHR Mode Change",
+    158: "(158) UHR Parameters Update",
+    159: "(159) Tx Power Indication",
+    162: "(162) Security Profile",
 }
 
 

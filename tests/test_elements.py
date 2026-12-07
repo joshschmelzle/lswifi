@@ -38,6 +38,7 @@ SELECTORS = (
     (123, "SAE-H2E"),
     (122, "HE PHY"),
     (121, "EHT PHY"),
+    (120, "UHR PHY"),
 )
 
 
@@ -368,16 +369,16 @@ class TestExtensionElements:
         assert ext[0].decoded == "truncated extension element"
 
     def test_unknown_extension_id_shows_number_and_body_hex(self):
-        bss = _bss_with_ies(b"unk", _ext(bytes.fromhex("97dead")))
+        bss = _bss_with_ies(b"unk", _ext(bytes.fromhex("c8dead")))
         ext = next(ie for ie in bss.information_elements if ie.eid == 255)
-        assert ext.name == "Extension 151"
+        assert ext.name == "Extension 200"
         assert ext.decoded == (
             "Parser not implemented. Contact developer if you want this supported. "
-            "97 DE AD"
+            "C8 DE AD"
         )
-        assert list(bss.exie_numbers) == ["151"]
-        assert "Extension 151" in str(bss)
-        assert "97 DE AD" in str(bss)
+        assert list(bss.exie_numbers) == ["200"]
+        assert "Extension 200" in str(bss)
+        assert "C8 DE AD" in str(bss)
 
     def test_truncated_extension_does_not_drop_later_elements(self):
         ies = _ext(bytes.fromhex("6a01")) + _ext(bytes.fromhex("23")) + bytes([3, 1, 8])
@@ -1354,3 +1355,209 @@ class TestReducedNeighborReport:
         assert [row["20_mhz"] for row in rows] == ["63.5", "-64.0", "17.0"]
         assert all(isinstance(row["20_mhz"], str) for row in rows)
         assert all(row["20_mhz"] not in {"no limit", "cannot be used"} for row in rows)
+
+
+def _uhr_operation(control, *fields):
+    return _ext(bytes([151]) + control.to_bytes(2, "little") + b"".join(fields))
+
+
+def _uhr_capabilities(mac, phy, dbe=b""):
+    return _ext(
+        bytes([152]) + mac.to_bytes(6, "little") + phy.to_bytes(5, "little") + dbe
+    )
+
+
+_DPS_PARAMS = (
+    3 | (5 << 8) | (1 << 17) | (2 << 18) | (1 << 21) | (7 << 25) | (1 << 29)
+).to_bytes(4, "little")
+_NPCA_PARAMS = (
+    37 | (2 << 8) | (5 << 12) | (6 << 18) | (1 << 24) | (1 << 26) | (1 << 27)
+).to_bytes(4, "little") + (0x0004).to_bytes(2, "little")
+_PEDCA_PARAMS = (2 | (3 << 3) | (1 << 6) | (1 << 9) | (2 << 11) | (1 << 14)).to_bytes(
+    2, "little"
+)
+_DBE_PARAMS = (
+    bytes([0x03 | 0x08 | (1 << 4)])
+    + (0x0100).to_bytes(2, "little")
+    + bytes([195, 3, 0x00, 0x28, 0x28])
+)
+
+
+class TestUhrElements:
+    def test_beacon_uhr_operation(self):
+        bss = _bss_with_ies(b"uhr", _uhr_operation(0x0000))
+        text = _ie_text(bss, "Extension: (151) UHR Operation")
+        assert "UHR Operation Control: 0x0000" in text
+        assert "DPS Enabled: 0" in text
+        assert "DBE Enabled: 0" in text
+        assert "DBE Bandwidth" not in text
+        assert "NPCA Operation Parameters Present: 0" in text
+        assert "NPCA Primary Channel" not in text
+        assert "truncated" not in text
+        assert "trailing" not in text
+        assert bss.phy_type.name == "UHR"
+        assert "bn" in bss.modes
+        assert list(bss.exie_numbers) == ["151"]
+
+    def test_uhr_operation_control_bits(self):
+        control = 0x0002 | 0x0008 | (3 << 4) | 0x0080 | 0x2000
+        bss = _bss_with_ies(b"uhr", _uhr_operation(control))
+        text = _ie_text(bss, "Extension: (151) UHR Operation")
+        assert "UHR Operation Control: 0x20ba" in text
+        assert "NPCA Enabled: 1" in text
+        assert "P-EDCA Enabled: 0" in text
+        assert "DBE Enabled: 1" in text
+        assert "DBE Bandwidth: 160 MHz" in text
+        assert "ELR Rx Enabled: 1" in text
+        assert "AP PUO Enabled: 1" in text
+
+    def test_probe_response_uhr_operation_parameters(self):
+        control = 0x1F00 | 0x000F | (5 << 4)
+        ie = _uhr_operation(
+            control, b"\x04", _DPS_PARAMS, _NPCA_PARAMS, _PEDCA_PARAMS, _DBE_PARAMS
+        )
+        text = _ie_text(_bss_with_ies(b"uhr", ie), "Extension: (151) UHR Operation")
+        for line in (
+            "DBE Bandwidth: 320 MHz-2",
+            "DUO Operation Parameters Present: 1",
+            "DBE Operation Parameters Present: 1",
+            "Max Standalone DUO BSRP: 5 (raw 4)",
+            "DPS Padding Delay: 12 us",
+            "DPS Transition Delay: 20 us",
+            "ICF Required: 0",
+            "Parameterized Mode: 1",
+            "LC Mode Bandwidth: 80 MHz",
+            "LC Mode Nss: 2 SS",
+            "LC Mode MCS: 7",
+            "Mobile AP DPS Static HCM: 1",
+            "NPCA Primary Channel: 37",
+            "NPCA Minimum Duration Threshold: 768 us",
+            "NPCA Switching Delay: 20 us",
+            "NPCA Switching Back Delay: 24 us",
+            "Initial NPCA QSRC: 1",
+            "MOPLEN NPCA: 1",
+            "NPCA Disabled Subchannel Bitmap: 0x0004 (punctured 20 MHz subchannels: 2)",
+            "P-EDCA ECWmin: 2 (CWmin 3)",
+            "P-EDCA ECWmax: 3 (CWmax 7)",
+            "P-EDCA AIFSN: 1",
+            "CW DS: 1",
+            "P-EDCA PSRC Threshold: 2",
+            "P-EDCA QSRC Threshold: 1",
+            "DBE Bandwidth: 160 MHz",
+            "Transmit Power Envelope Elements For DBE: 1",
+            "DBE Disabled Subchannel Bitmap: 0x0100 (punctured 20 MHz subchannels: 8)",
+            "DBE Transmit Power Envelope: 00 28 28",
+        ):
+            assert line in text
+        assert "truncated" not in text
+        assert "trailing" not in text
+
+    def test_npca_without_bitmap_is_four_octets(self):
+        npca = (36 | (1 << 8)).to_bytes(4, "little")
+        ie = _uhr_operation(0x0400 | 0x0800 | 0x0002, npca, _PEDCA_PARAMS)
+        text = _ie_text(_bss_with_ies(b"uhr", ie), "Extension: (151) UHR Operation")
+        assert "NPCA Primary Channel: 36" in text
+        assert "NPCA Minimum Duration Threshold: 640 us" in text
+        assert "NPCA Disabled Subchannel Bitmap" not in text
+        assert "P-EDCA ECWmin: 2 (CWmin 3)" in text
+        assert "truncated" not in text
+
+    def test_truncated_uhr_operation_keeps_earlier_fields(self):
+        ie = _uhr_operation(0x0100 | 0x0400, b"\x04", b"\x25\x00")
+        bss = _bss_with_ies(b"uhr", ie + bytes([3, 1, 6]))
+        text = _ie_text(bss, "Extension: (151) UHR Operation")
+        assert "Max Standalone DUO BSRP: 5 (raw 4)" in text
+        assert "NPCA Primary Channel" not in text
+        assert "truncated (raw 25 00)" in text
+        assert 3 in [ie.eid for ie in bss.information_elements]
+
+    def test_uhr_capabilities_with_dbe(self):
+        mac = (
+            (1 << 4)
+            | (1 << 10)
+            | (1 << 15)
+            | (4 << 22)
+            | (3 << 26)
+            | (2 << 31)
+            | (1 << 36)
+            | (1 << 39)
+            | (1 << 42)
+        )
+        phy = (1 << 4) | (1 << 7) | (1 << 10) | (2 << 13) | (1 << 21) | (1 << 31)
+        dbe = (
+            (0x04 | 0x08 | (20 << 8) | (15 << 16)).to_bytes(3, "little")
+            + bytes.fromhex("222222")
+            + bytes([0x03 | 0x08 | 0x10 | (3 << 5)])
+        )
+        bss = _bss_with_ies(b"uhr", _uhr_capabilities(mac, phy, dbe))
+        text = _ie_text(bss, "Extension: (152) UHR Capabilities")
+        for line in (
+            "DPS Support: 0",
+            "NPCA Support: 1",
+            "DBE Support: 1",
+            "DUO Support: 1",
+            "P-EDCA Support: 0",
+            "UHR Operating Mode And Parameters Update Timeout: 1 TU",
+            "Parameter Update Adv Notification Interval: 3 TBTTs",
+            "Update Indication In TIM Interval: 2 TBTTs",
+            "Bounded ESS: 1",
+            "BTM Assurance: 0",
+            "Co-SR Support: 1",
+            "Extended Channel Usage Support: 1",
+            "Max Nss Rx For Sounding NDP (<= 80 MHz): up to 4 SS",
+            "Max Nss Rx For Sounding NDP (320 MHz): up to 8 SS",
+            "ELR Tx Support: 0",
+            "ELR Rx Support: 1",
+            "MCS 15 Support: 1",
+            "UEQM Tx Max Nss: 3 SS",
+            "UEQM Rx Max Nss: not supported",
+            "Co-SR Mode 1 Support: 1",
+            "DRU+RRU Hybrid Mode Support: 1",
+            "Max Supported DBE Bandwidth: 320 MHz",
+            "Max DBE Bandwidth Switch Time: 20 TU",
+            "DBE Mode Change Interval: 15 min",
+            "DBE Capabilities (160 MHz): 22 22 22 7B",
+            "MCS 0-9: Rx 2 SS, Tx 2 SS",
+            "Sounding Dimensions: 4 SS",
+            "Non-OFDMA UL MU-MIMO: 1",
+            "MU Beamformer: 1",
+            "Beamformee SS: 4 SS",
+        ):
+            assert line in text
+        assert "DBE Capabilities (320 MHz)" not in text
+        assert "trailing" not in text
+        assert "truncated" not in text
+        assert bss.phy_type.name == "UHR"
+        assert "bn" in bss.modes
+
+    def test_uhr_capabilities_without_dbe(self):
+        bss = _bss_with_ies(b"uhr", _uhr_capabilities(1 << 0, 0))
+        text = _ie_text(bss, "Extension: (152) UHR Capabilities")
+        assert "DPS Support: 1" in text
+        assert "DBE Support: 0" in text
+        assert "UHR Operating Mode And Parameters Update Timeout: 0" in text
+        assert "DBE Capability Parameters" not in text
+        assert "trailing" not in text
+
+    def test_truncated_uhr_capabilities(self):
+        ie = _ext(bytes([152]) + bytes(6) + b"\x01\x02")
+        text = _ie_text(_bss_with_ies(b"uhr", ie), "Extension: (152) UHR Capabilities")
+        assert "UHR MAC Capabilities: 00 00 00 00 00 00" in text
+        assert "truncated (raw 01 02)" in text
+        assert "UHR PHY Capabilities" not in text
+
+    def test_uhr_json_row(self, tmp_path):
+        ies = _uhr_capabilities(0, 0) + _uhr_operation(0x0000)
+        bss = _bss_with_ies(b"uhr", ies)
+        path = tmp_path / "out.json"
+        args = parse(["--json", str(path)])
+        _out, _rnr, _length, _bssids, _names, json_out, _new = (
+            app.lswifi().parse_bss_list(
+                Session([bss]), app.ApNames.OFF, "", str(path), args
+            )
+        )
+        row = json_out[0]
+        assert set(row) == JSON_KEYS
+        assert row["phy_type"] == "bn"
+        assert "bn" in row["modes"]
+        assert row["ies_extension"] == ["151", "152"]
