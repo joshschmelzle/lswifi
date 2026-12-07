@@ -1446,9 +1446,28 @@ class TestUhrElements:
             "DBE Bandwidth: 160 MHz",
             "Transmit Power Envelope Elements For DBE: 1",
             "DBE Disabled Subchannel Bitmap: 0x0100 (punctured 20 MHz subchannels: 8)",
-            "DBE Transmit Power Envelope: 00 28 28",
+            "DBE Transmit Power Envelope:\n"
+            "    Max Tx Pwr Count: 0, Unit Interpretation: Local EIRP, "
+            "Category: Default\n"
+            "      20 MHz: 20.0 dBm\n"
+            "      320 MHz: 20.0 dBm",
         ):
             assert line in text
+        assert "truncated" not in text
+        assert "trailing" not in text
+
+    def test_dbe_psd_envelope_and_other_element(self):
+        dbe = (
+            bytes([0x02 | (2 << 4)])
+            + bytes([195, 3, 0x08 | 0x02, 0xFE, 0x7F])
+            + bytes([7, 2, 0xAB, 0xCD])
+        )
+        ie = _uhr_operation(0x1000 | 0x0008 | (2 << 4), dbe)
+        text = _ie_text(_bss_with_ies(b"uhr", ie), "Extension: (151) UHR Operation")
+        assert "Unit Interpretation: Local EIRP PSD" in text
+        assert "      20 MHz Channel #0: -1.0 dBm/MHz" in text
+        assert "      20 MHz Channel #1: No maximum PSD is specified" in text
+        assert "  DBE Element 7: AB CD" in text
         assert "truncated" not in text
         assert "trailing" not in text
 

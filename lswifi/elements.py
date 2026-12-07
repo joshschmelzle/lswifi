@@ -1194,10 +1194,15 @@ class WirelessNetworkBss:
             end = offset + 2 + data[offset + 1]
             if len(data) < end:
                 return None
-            lines.append(
-                "  DBE Transmit Power Envelope: "
-                + format_bytes_as_hex(data[offset + 2 : end])
-            )
+            body = data[offset + 2 : end]
+            if data[offset] == 195:
+                envelope = WirelessNetworkBss.__parse_tx_power_envelope(body)
+                lines.append("  DBE Transmit Power Envelope:")
+                lines.extend(f"    {line}" for line in envelope.splitlines())
+            else:
+                lines.append(
+                    f"  DBE Element {data[offset]}: {format_bytes_as_hex(body)}"
+                )
             offset = end
         return lines, offset
 
