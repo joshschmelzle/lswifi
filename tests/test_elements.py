@@ -1289,6 +1289,37 @@ class TestReducedNeighborReport:
         assert "no limit" not in text
         assert "7F" not in text
 
+    @pytest.mark.parametrize(
+        "ecu, count, update_type, all_included",
+        [
+            (0x93, 3, "UHR mode update", True),
+            (0x05, 5, "no UHR update", False),
+            (0x7F, 15, "reserved", False),
+        ],
+    )
+    def test_enhanced_critical_updates_octet(
+        self, ecu, count, update_type, all_included
+    ):
+        field = bytes.fromhex("0a020000000001112233444022") + bytes(
+            [0x01, 0x20, 0x00, ecu]
+        )
+        ie = _neighbor_ap(0, False, False, 0, 17, 131, 37, [field])
+        text = _rnr_decoded(_bss_with_ies(b"rnr", ie))
+        assert "Co-Located AP" in text
+        assert "AP MLD ID: 1" in text
+        assert "BSS Parameters Change Count: 2" in text
+        assert "Enhanced Critical Updates Information:" in text
+        assert f"Enhanced BSS Parameter Change Count: {count}" in text
+        assert f"Critical Update Type: {update_type}" in text
+        assert ("Enhanced All Updates Included" in text) is all_included
+
+    def test_sixteen_octet_tbtt_has_no_enhanced_critical_updates(self):
+        field = bytes.fromhex("0a020000000001112233444022010000")
+        ie = _neighbor_ap(0, False, False, 0, 16, 131, 37, [field])
+        text = _rnr_decoded(_bss_with_ies(b"rnr", ie))
+        assert "AP MLD ID: 1" in text
+        assert "Enhanced Critical Updates" not in text
+
     def test_nonzero_tbtt_field_type_is_raw(self):
         ie = _neighbor_ap(
             1,

@@ -2502,6 +2502,19 @@ class WirelessNetworkBss:
 
             offset += 3
 
+            if offset < len(tbtt_info):
+                ecu = tbtt_info[offset]
+                update_type = {
+                    0: "no UHR update",
+                    1: "UHR mode update",
+                }.get((ecu >> 4) & 0x07, "reserved")
+                base_out += "\n  Enhanced Critical Updates Information:"
+                base_out += f"\n    Enhanced BSS Parameter Change Count: {ecu & 0x0F}"
+                base_out += f"\n    Critical Update Type: {update_type}"
+                if ecu & 0x80:
+                    base_out += "\n    Enhanced All Updates Included"
+                offset += 1
+
         if self is None:
             return base_out
 
