@@ -1650,6 +1650,8 @@ class WirelessNetworkBss:
         recommended_text = (
             "not specified" if recommended == 15 else str(recommended + 1)
         )
+        ba_bitmap = (value & 0x1C00) >> 10
+        ba_bitmap_text = {0: "256", 1: "512", 2: "1024"}.get(ba_bitmap, "reserved")
         return [
             f"Extended MLD Capabilities And Operations: 0x{value:04x}",
             f"  Operation Parameter Update: {value & 0x0001}",
@@ -1657,6 +1659,9 @@ class WirelessNetworkBss:
             f"  NSTR Link Pair Update: {(value & 0x0020) >> 5}",
             f"  EMLSR Enabled On One Link: {(value & 0x0040) >> 6}",
             f"  BTM MLD Recommendation For Multiple APs: {(value & 0x0080) >> 7}",
+            f"  Multi-Link Power Management Support: {(value & 0x0100) >> 8}",
+            f"  Max DL BA Bitmap Length: {ba_bitmap_text} (raw {ba_bitmap})",
+            f"  DL Dual BA Support: {(value & 0x2000) >> 13}",
         ]
 
     def __parse_multi_link(self, element_data):
