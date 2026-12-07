@@ -1651,8 +1651,8 @@ class WirelessNetworkBss:
             "not specified" if recommended == 15 else str(recommended + 1)
         )
         ba_bitmap = (value & 0x1C00) >> 10
-        ba_bitmap_text = {0: "256", 1: "512", 2: "1024"}.get(ba_bitmap, "reserved")
-        return [
+        ba_bitmap_text = {1: "512", 2: "1024"}.get(ba_bitmap, "reserved")
+        lines = [
             f"Extended MLD Capabilities And Operations: 0x{value:04x}",
             f"  Operation Parameter Update: {value & 0x0001}",
             f"  Recommended Max Simultaneous Links: {recommended_text} (raw {recommended})",
@@ -1660,9 +1660,13 @@ class WirelessNetworkBss:
             f"  EMLSR Enabled On One Link: {(value & 0x0040) >> 6}",
             f"  BTM MLD Recommendation For Multiple APs: {(value & 0x0080) >> 7}",
             f"  Multi-Link Power Management Support: {(value & 0x0100) >> 8}",
-            f"  Max DL BA Bitmap Length: {ba_bitmap_text} (raw {ba_bitmap})",
             f"  DL Dual BA Support: {(value & 0x2000) >> 13}",
         ]
+        if ba_bitmap:
+            lines.insert(
+                -1, f"  Max DL BA Bitmap Length: {ba_bitmap_text} (raw {ba_bitmap})"
+            )
+        return lines
 
     @staticmethod
     def _format_enhanced_critical_updates(value):

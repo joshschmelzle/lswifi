@@ -725,7 +725,7 @@ class TestExtensionElements:
     @pytest.mark.parametrize(
         "value, power_management, ba_bitmap, dual_ba",
         [
-            (0x0000, 0, "256 (raw 0)", 0),
+            (0x0000, 0, None, 0),
             (0x0100 | (1 << 10), 1, "512 (raw 1)", 0),
             ((2 << 10) | 0x2000, 0, "1024 (raw 2)", 1),
             (0x0100 | (5 << 10) | 0x2000, 1, "reserved (raw 5)", 1),
@@ -738,7 +738,10 @@ class TestExtensionElements:
             value
         )
         assert f"  Multi-Link Power Management Support: {power_management}" in lines
-        assert f"  Max DL BA Bitmap Length: {ba_bitmap}" in lines
+        if ba_bitmap is None:
+            assert not any("Max DL BA Bitmap Length" in line for line in lines)
+        else:
+            assert f"  Max DL BA Bitmap Length: {ba_bitmap}" in lines
         assert f"  DL Dual BA Support: {dual_ba}" in lines
 
     @pytest.mark.parametrize(
