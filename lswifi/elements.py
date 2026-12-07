@@ -1664,6 +1664,33 @@ class WirelessNetworkBss:
             f"  DL Dual BA Support: {(value & 0x2000) >> 13}",
         ]
 
+    @staticmethod
+    def _format_enhanced_critical_updates(value):
+        update_type = {
+            0: "no UHR update",
+            1: "UHR mode update",
+        }.get((value >> 4) & 0x07, "reserved")
+        lines = [
+            "Enhanced Critical Updates Information:",
+            f"  Enhanced BSS Parameter Change Count: {value & 0x0F}",
+            f"  Critical Update Type: {update_type}",
+        ]
+        if value & 0x80:
+            lines.append("  Enhanced All Updates Included")
+        return lines
+
+    @staticmethod
+    def _format_age_of_bss_load(value):
+        age = {
+            0: "under 5000 TUs",
+            1: "5000 to 10000 TUs",
+            2: "10000 to 20000 TUs",
+            3: "20000 to 30000 TUs",
+            4: "30000 to 60000 TUs",
+            5: "60000 TUs or more",
+        }.get(value, "reserved")
+        return f"Age Of BSS Load: {age} (raw {value})"
+
     def __parse_multi_link(self, element_data):
         """Multi-Link (ext 107).
 
@@ -1779,9 +1806,11 @@ class WirelessNetworkBss:
                     )
                 )
             elif kind == "enh":
-                lines.append(f"Enhanced Critical Update: 0x{chunk[0]:02x}")
+                lines.extend(
+                    WirelessNetworkBss._format_enhanced_critical_updates(chunk[0])
+                )
             elif kind == "age":
-                lines.append(f"Age Of BSS Load: {chunk[0]}")
+                lines.append(WirelessNetworkBss._format_age_of_bss_load(chunk[0]))
         if not incomplete and offset < len(available):
             lines.append(
                 "Additional Common Info: " + format_bytes_as_hex(available[offset:])
@@ -2508,16 +2537,10 @@ class WirelessNetworkBss:
             offset += 3
 
             if offset < len(tbtt_info):
-                ecu = tbtt_info[offset]
-                update_type = {
-                    0: "no UHR update",
-                    1: "UHR mode update",
-                }.get((ecu >> 4) & 0x07, "reserved")
-                base_out += "\n  Enhanced Critical Updates Information:"
-                base_out += f"\n    Enhanced BSS Parameter Change Count: {ecu & 0x0F}"
-                base_out += f"\n    Critical Update Type: {update_type}"
-                if ecu & 0x80:
-                    base_out += "\n    Enhanced All Updates Included"
+                for line in WirelessNetworkBss._format_enhanced_critical_updates(
+                    tbtt_info[offset]
+                ):
+                    base_out += f"\n  {line}"
                 offset += 1
 
         if self is None:

@@ -741,6 +741,44 @@ class TestExtensionElements:
         assert f"  Max DL BA Bitmap Length: {ba_bitmap}" in lines
         assert f"  DL Dual BA Support: {dual_ba}" in lines
 
+    @pytest.mark.parametrize(
+        "ecu, age, update_type, all_included, age_text",
+        [
+            (0x93, 1, "UHR mode update", True, "5000 to 10000 TUs (raw 1)"),
+            (0x05, 0, "no UHR update", False, "under 5000 TUs (raw 0)"),
+            (0x7F, 5, "reserved", False, "60000 TUs or more (raw 5)"),
+            (0x00, 6, "no UHR update", False, "reserved (raw 6)"),
+        ],
+    )
+    def test_multi_link_uhr_common_info_fields(
+        self, ecu, age, update_type, all_included, age_text
+    ):
+        basic = (
+            bytes.fromhex("6b001809112233445566")
+            + bytes([ecu, age])
+            + bytes.fromhex("aabb")
+        )
+        text = _ie_text(
+            _bss_with_ies(b"uhrml", _ext(basic)), "Extension: (107) Multi-Link"
+        )
+        assert "Presence: 0x1800" in text
+        assert "Enhanced Critical Updates Information:" in text
+        assert f"Enhanced BSS Parameter Change Count: {ecu & 0x0F}" in text
+        assert f"Critical Update Type: {update_type}" in text
+        assert ("Enhanced All Updates Included" in text) is all_included
+        assert f"Age Of BSS Load: {age_text}" in text
+        assert "Additional Common Info" not in text
+        assert "Per-STA Profiles: AA BB" in text
+
+    def test_multi_link_age_of_bss_load_without_critical_updates(self):
+        basic = bytes.fromhex("6b00100811223344556602aabb")
+        text = _ie_text(
+            _bss_with_ies(b"uhrml", _ext(basic)), "Extension: (107) Multi-Link"
+        )
+        assert "Enhanced Critical Updates" not in text
+        assert "Age Of BSS Load: 10000 to 20000 TUs (raw 2)" in text
+        assert "Per-STA Profiles: AA BB" in text
+
     def test_multi_link_optional_fields_and_other_types(self):
         basic = bytes.fromhex(
             "6b"
