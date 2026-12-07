@@ -1653,9 +1653,13 @@ class TestUhrElements:
         assert "bn" in bss.modes
 
     def test_uhr_capabilities_without_dbe(self):
-        bss = _bss_with_ies(b"uhr", _uhr_capabilities(1 << 0, 0))
+        bss = _bss_with_ies(
+            b"uhr", _uhr_capabilities((1 << 0) | (1 << 19) | (1 << 41), 0)
+        )
         text = _ie_text(bss, "Extension: (152) UHR Capabilities")
         assert "DPS Support: 1" in text
+        assert "TRS Support" not in text
+        assert "HG RTWT" not in text
         assert "DBE Support: 0" in text
         assert "UHR Operating Mode And Parameters Update Timeout: 0" in text
         assert "DBE Capability Parameters" not in text

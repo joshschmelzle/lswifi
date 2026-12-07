@@ -1422,7 +1422,6 @@ class WirelessNetworkBss:
             f"  OM Control UL MU Data Disable Rx Support: {bit(16)}",
             f"  AOM Support: {bit(17)}",
             f"  IFCS Location Support: {bit(18)}",
-            f"  UHR TRS Support: {bit(19)}",
             f"  TXSPG Support: {bit(20)}",
             f"  TXOP Return Support In TXSPG: {bit(21)}",
             f"  UHR Operating Mode And Parameters Update Timeout: {timeout}",
@@ -1434,7 +1433,6 @@ class WirelessNetworkBss:
             f"  Co-BF Support: {bit(38)}",
             f"  Co-SR Support: {bit(39)}",
             f"  MAPC Enhanced Measurement Support: {bit(40)}",
-            f"  HG RTWT Support: {bit(41)}",
             f"  Extended Channel Usage Support: {bit(42)}",
         ]
 
