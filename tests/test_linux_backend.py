@@ -26,10 +26,13 @@ from lswifi.backends.linux import (
     LinuxScanSession,
     Sysfs,
     bss_to_record,
+    format_rate,
     interface_from_attrs,
+    parse_rate,
     ssid_from_ies,
     stamp_last_seen,
     station_to_link,
+    summarize_bands,
 )
 from lswifi.backends.linux_events import (
     ROAM_WINDOW_S,
@@ -1157,7 +1160,7 @@ def freq_attr(index, mhz, radar=False, no_ir=False, disabled=False):
     return nl.pack_nested(index, attrs)
 
 
-def band_payload(band_id, freqs, ht=False, vht=False, he=False, eht=False):
+def band_payload(band_id, freqs, ht=False, vht=False, he=False, eht=False, uhr=False):
     attrs = []
     if freqs:
         attrs.append(nl.pack_nested(nl.BAND_ATTR_FREQS, freqs))
@@ -1170,11 +1173,77 @@ def band_payload(band_id, freqs, ht=False, vht=False, he=False, eht=False):
         caps.append(nl.pack_attr(nl.BAND_IFTYPE_HE_CAP_PHY, b"\x00"))
     if eht:
         caps.append(nl.pack_attr(nl.BAND_IFTYPE_EHT_CAP_MAC, b"\x00"))
+    if uhr:
+        caps.append(nl.pack_attr(nl.BAND_IFTYPE_UHR_CAP_MAC, bytes(6)))
+        caps.append(nl.pack_attr(nl.BAND_IFTYPE_UHR_CAP_PHY, bytes(5)))
     if caps:
         attrs.append(
             nl.pack_nested(nl.BAND_ATTR_IFTYPE_DATA, [nl.pack_nested(1, caps)])
         )
     return nl.pack_nested(band_id, attrs)
+
+
+def rate_payload(*attrs):
+    return b"".join(attrs)
+
+
+class TestUhrRates:
+    def test_uhr_mcs_with_eht_nss_and_gi(self):
+        rate = parse_rate(
+            rate_payload(
+                nl.attr_u32(nl.RATE_INFO_BITRATE32, 57647),
+                nl.attr_flag(nl.RATE_INFO_320_MHZ_WIDTH),
+                nl.attr_u8(nl.RATE_INFO_UHR_MCS, 15),
+                nl.attr_u8(nl.RATE_INFO_EHT_NSS, 2),
+                nl.attr_u8(nl.RATE_INFO_EHT_GI, 0),
+            )
+        )
+        assert rate == {
+            "mbps": 5764.7,
+            "phy": "UHR",
+            "mcs": 15,
+            "nss": 2,
+            "width_mhz": 320,
+            "gi": "0.8",
+        }
+        assert format_rate(rate) == ("5764.7 Mbps, UHR, MCS 15, NSS 2, 320 MHz, GI 0.8")
+
+    def test_uhr_elr_and_im_flags(self):
+        rate = parse_rate(
+            rate_payload(
+                nl.attr_u32(nl.RATE_INFO_BITRATE32, 17),
+                nl.attr_u8(nl.RATE_INFO_UHR_MCS, 0),
+                nl.attr_u8(nl.RATE_INFO_EHT_NSS, 1),
+                nl.attr_u8(nl.RATE_INFO_EHT_GI, 1),
+                nl.attr_flag(nl.RATE_INFO_UHR_ELR),
+                nl.attr_flag(nl.RATE_INFO_UHR_IM),
+            )
+        )
+        assert rate["phy"] == "UHR"
+        assert rate["elr"] is True
+        assert rate["im"] is True
+        assert format_rate(rate) == "1.7 Mbps, UHR, MCS 0, NSS 1, GI 1.6, ELR, IM"
+
+    def test_eht_rate_has_no_uhr_keys(self):
+        rate = parse_rate(
+            rate_payload(
+                nl.attr_u32(nl.RATE_INFO_BITRATE32, 2882),
+                nl.attr_u8(nl.RATE_INFO_EHT_MCS, 3),
+                nl.attr_u8(nl.RATE_INFO_EHT_NSS, 2),
+            )
+        )
+        assert rate["phy"] == "EHT"
+        assert "elr" not in rate
+        assert "im" not in rate
+
+    def test_uhr_adapter_generation(self):
+        bands = nl.parse_attrs(
+            band_payload(
+                nl.BAND_6GHZ, [freq_attr(1, 6135)], he=True, eht=True, uhr=True
+            )
+        )
+        _summary, generations = summarize_bands(bands)
+        assert generations == ["HE", "EHT", "UHR"]
 
 
 class TestInterfaceDetails:
