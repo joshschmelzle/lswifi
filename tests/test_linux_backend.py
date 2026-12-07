@@ -1245,6 +1245,75 @@ class TestUhrRates:
         _summary, generations = summarize_bands(bands)
         assert generations == ["HE", "EHT", "UHR"]
 
+    def test_kernel_uhr_rate_attribute_numbers(self):
+        rate = parse_rate(
+            rate_payload(
+                nl.attr_u32(5, 57647),
+                nl.attr_flag(18),
+                nl.attr_u8(30, 15),
+                nl.attr_u8(20, 2),
+                nl.attr_u8(21, 0),
+            )
+        )
+        assert rate == {
+            "mbps": 5764.7,
+            "phy": "UHR",
+            "mcs": 15,
+            "nss": 2,
+            "width_mhz": 320,
+            "gi": "0.8",
+        }
+
+    @pytest.mark.parametrize("flag_attr, key", [(31, "elr"), (32, "im")])
+    def test_kernel_uhr_flag_attribute_numbers(self, flag_attr, key):
+        rate = parse_rate(
+            rate_payload(
+                nl.attr_u32(5, 17),
+                nl.attr_u8(30, 0),
+                nl.attr_u8(20, 1),
+                nl.attr_flag(flag_attr),
+            )
+        )
+        assert rate["mcs"] == 0
+        assert {"elr", "im"} & rate.keys() == {key}
+
+    def test_wifi7_band_with_eht_ppe_is_not_uhr(self):
+        caps = [
+            nl.pack_attr(3, b"\x00"),
+            nl.pack_attr(8, b"\x00"),
+            nl.pack_attr(11, bytes(4)),
+        ]
+        bands = nl.parse_attrs(
+            nl.pack_nested(
+                nl.BAND_6GHZ,
+                [
+                    nl.pack_nested(nl.BAND_ATTR_FREQS, [freq_attr(1, 6135)]),
+                    nl.pack_nested(9, [nl.pack_nested(1, caps)]),
+                ],
+            )
+        )
+        _summary, generations = summarize_bands(bands)
+        assert generations == ["HE", "EHT"]
+
+    @pytest.mark.parametrize("uhr_attr", [12, 13])
+    def test_kernel_uhr_band_attribute_numbers(self, uhr_attr):
+        caps = [
+            nl.pack_attr(3, b"\x00"),
+            nl.pack_attr(8, b"\x00"),
+            nl.pack_attr(uhr_attr, bytes(5)),
+        ]
+        bands = nl.parse_attrs(
+            nl.pack_nested(
+                nl.BAND_6GHZ,
+                [
+                    nl.pack_nested(nl.BAND_ATTR_FREQS, [freq_attr(1, 6135)]),
+                    nl.pack_nested(9, [nl.pack_nested(1, caps)]),
+                ],
+            )
+        )
+        _summary, generations = summarize_bands(bands)
+        assert generations == ["HE", "EHT", "UHR"]
+
 
 class TestInterfaceDetails:
     def text(self, kernel, backend):
