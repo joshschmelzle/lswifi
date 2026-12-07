@@ -1472,6 +1472,38 @@ class TestInterfaceDetails:
         assert info["ap_mld"] == "68:51:34:7c:32:05"
         assert info["interface_mode"] == "managed"
 
+    def test_uhr_rate_flags_in_interface_json(self, kernel, backend, tmp_path):
+        backend.proc_net = str(tmp_path)
+        uhr_tx = nl.pack_nested(
+            nl.STA_INFO_TX_BITRATE,
+            [
+                nl.attr_u32(nl.RATE_INFO_BITRATE32, 17),
+                nl.attr_u8(nl.RATE_INFO_UHR_MCS, 0),
+                nl.attr_u8(nl.RATE_INFO_EHT_NSS, 1),
+                nl.attr_u8(nl.RATE_INFO_EHT_GI, 1),
+                nl.attr_flag(nl.RATE_INFO_UHR_ELR),
+            ],
+        )
+        sta = [uhr_tx if attr == EHT_TX else attr for attr in BE_STA]
+        self._be200(kernel, [station_message(MLD, sta)])
+        out, iface = self.text(kernel, backend)
+        assert line(out, "Transmit (Tx) Rate:") == (
+            "Transmit (Tx) Rate: 1.7 Mbps, UHR, MCS 0, NSS 1, GI 1.6, ELR"
+        )
+        info = json.loads(
+            backend.interface_info(parse(["--get-interfaces", "--json"]), iface)
+        )
+        assert info["tx_rate"] == {
+            "mbps": 1.7,
+            "phy": "UHR",
+            "mcs": 0,
+            "nss": 1,
+            "width_mhz": None,
+            "gi": "1.6",
+            "elr": True,
+        }
+        assert set(info["rx_rate"]) == {"mbps", "phy", "mcs", "nss", "width_mhz", "gi"}
+
     def test_mlo_stats_only_inside_one_link(self, kernel, backend, tmp_path):
         backend.proc_net = str(tmp_path)
         self._be200(

@@ -1730,7 +1730,7 @@ class LinuxBackend:
         def rate_json(rate: dict | None) -> dict | None:
             if not rate:
                 return None
-            return {
+            out = {
                 "mbps": rate["mbps"],
                 "phy": rate.get("phy"),
                 "mcs": rate.get("mcs"),
@@ -1738,6 +1738,10 @@ class LinuxBackend:
                 "width_mhz": rate.get("width_mhz"),
                 "gi": rate.get("gi"),
             }
+            for flag in ("elr", "im"):
+                if rate.get(flag):
+                    out[flag] = True
+            return out
 
         info = base | {
             "description": iface.description,
