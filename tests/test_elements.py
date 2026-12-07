@@ -723,26 +723,38 @@ class TestExtensionElements:
         assert "Max NSS: unknown" in text
 
     @pytest.mark.parametrize(
-        "value, power_management, ba_bitmap, dual_ba",
+        "value, extra",
         [
-            (0x0000, 0, None, 0),
-            (0x0100 | (1 << 10), 1, "512 (raw 1)", 0),
-            ((2 << 10) | 0x2000, 0, "1024 (raw 2)", 1),
-            (0x0100 | (5 << 10) | 0x2000, 1, "reserved (raw 5)", 1),
+            (0x0000, []),
+            (
+                0x0100 | (1 << 10),
+                [
+                    "  Multi-Link Power Management Support: 1",
+                    "  Max DL BA Bitmap Length: 512 (raw 1)",
+                ],
+            ),
+            (
+                (2 << 10) | 0x2000,
+                [
+                    "  Max DL BA Bitmap Length: 1024 (raw 2)",
+                    "  DL Dual BA Support: 1",
+                ],
+            ),
+            (
+                0x0100 | (5 << 10) | 0x2000,
+                [
+                    "  Multi-Link Power Management Support: 1",
+                    "  Max DL BA Bitmap Length: reserved (raw 5)",
+                    "  DL Dual BA Support: 1",
+                ],
+            ),
         ],
     )
-    def test_extended_mld_capabilities_uhr_bits(
-        self, value, power_management, ba_bitmap, dual_ba
-    ):
+    def test_extended_mld_capabilities_uhr_bits(self, value, extra):
         lines = lswifi.elements.WirelessNetworkBss._format_extended_mld_capabilities(
             value
         )
-        assert f"  Multi-Link Power Management Support: {power_management}" in lines
-        if ba_bitmap is None:
-            assert not any("Max DL BA Bitmap Length" in line for line in lines)
-        else:
-            assert f"  Max DL BA Bitmap Length: {ba_bitmap}" in lines
-        assert f"  DL Dual BA Support: {dual_ba}" in lines
+        assert lines[6:] == extra
 
     @pytest.mark.parametrize(
         "ecu, age, update_type, all_included, age_text",

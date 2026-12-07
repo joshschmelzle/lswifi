@@ -1659,13 +1659,15 @@ class WirelessNetworkBss:
             f"  NSTR Link Pair Update: {(value & 0x0020) >> 5}",
             f"  EMLSR Enabled On One Link: {(value & 0x0040) >> 6}",
             f"  BTM MLD Recommendation For Multiple APs: {(value & 0x0080) >> 7}",
-            f"  Multi-Link Power Management Support: {(value & 0x0100) >> 8}",
-            f"  DL Dual BA Support: {(value & 0x2000) >> 13}",
         ]
+        if value & 0x0100:
+            lines.append("  Multi-Link Power Management Support: 1")
         if ba_bitmap:
-            lines.insert(
-                -1, f"  Max DL BA Bitmap Length: {ba_bitmap_text} (raw {ba_bitmap})"
+            lines.append(
+                f"  Max DL BA Bitmap Length: {ba_bitmap_text} (raw {ba_bitmap})"
             )
+        if value & 0x2000:
+            lines.append("  DL Dual BA Support: 1")
         return lines
 
     @staticmethod
