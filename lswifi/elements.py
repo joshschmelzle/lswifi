@@ -1269,6 +1269,114 @@ class WirelessNetworkBss:
             lines.append(f"trailing (raw {format_bytes_as_hex(data[offset:])})")
         return "\n".join(lines)
 
+    @staticmethod
+    def __parse_tx_power_indication(element_data):
+        """Tx Power Indication (ext 159).
+
+        One octet. B0-B4 hold the AP Conducted Tx Power, in units where
+        the power is -20 + 2 * value dBm per 20 MHz. Value 31 is reserved.
+        """
+        data = bytes(element_data[1:])
+        if len(data) < 1:
+            return WirelessNetworkBss._truncated_text(data)
+        value = data[0] & 0x1F
+        power = "reserved" if value == 31 else f"{2 * value - 20} dBm/20 MHz"
+        lines = [f"AP Conducted Tx Power: {power} (raw {value})"]
+        if len(data) > 1:
+            lines.append(f"trailing (raw {format_bytes_as_hex(data[1:])})")
+        return "\n".join(lines)
+
+    SECURITY_PROFILES = {
+        0: "EPPKE, GCMP-256, encrypted (Re)Association",
+        1: "EPPKE with SAE-GDH, GCMP-256, encrypted (Re)Association",
+        2: "EPPKE with FT-SAE-GDH, GCMP-256, encrypted (Re)Association",
+        3: ".1X-SHA256, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        4: "FT-.1X, GCMP-256, .1X in Authentication frames, encrypted (Re)Association",
+        5: ".1X-SHA384, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        6: "FT-.1X-SHA384, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        7: ".1X-CNSA-SHA384, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        8: "OWE, GCMP-256",
+        9: "SAE-GDH, GCMP-256",
+        10: "FT-SAE-GDH, GCMP-256",
+        11: ".1X-SHA256, GCMP-256",
+        12: "FT-.1X, GCMP-256",
+        13: ".1X-SHA384, GCMP-256",
+        14: "FT-.1X-SHA384, GCMP-256",
+        15: ".1X-CNSA-SHA384, GCMP-256",
+    }
+
+    EXTENDED_RSN_CAPABILITY_BITS = (
+        (4, "Protected TWT Operations Support"),
+        (5, "SAE Hash-To-Element"),
+        (18, "KEK In PASN"),
+        (37, "SMD"),
+    )
+
+    @staticmethod
+    def __parse_security_profile(element_data):
+        """Security Profile (ext 162).
+
+        Reduced RSN Capabilities (1 octet), Security Profile Indication
+        (1 octet: bitmap length in B0-B3, vendor profile count in B4-B7),
+        the Security Profile Bitmap, 4-octet vendor profiles (OUI and
+        type), then the Extended RSN Capabilities field.
+        """
+        data = bytes(element_data[1:])
+        if len(data) < 2:
+            return WirelessNetworkBss._truncated_text(data)
+        reduced = data[0]
+        indication = data[1]
+        bitmap_length = indication & 0x0F
+        vendor_count = indication >> 4
+        lines = [
+            f"Reduced RSN Capabilities: 0x{reduced:02x}",
+            f"  Extended Key ID: {reduced & 0x01}",
+            f"  OCVC: {(reduced & 0x02) >> 1}",
+            f"Security Profile Indication: 0x{indication:02x}",
+            f"  Security Profile Bitmap Octets: {bitmap_length}",
+            f"  Vendor Specific Security Profiles: {vendor_count}",
+        ]
+        offset = 2
+        if len(data) < offset + bitmap_length:
+            lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+            return "\n".join(lines)
+        if bitmap_length:
+            bitmap = data[offset : offset + bitmap_length]
+            lines.append(f"Security Profile Bitmap: {format_bytes_as_hex(bitmap)}")
+            value = int.from_bytes(bitmap, "little")
+            for number in range(bitmap_length * 8):
+                if value >> number & 0x01:
+                    name = WirelessNetworkBss.SECURITY_PROFILES.get(number, "reserved")
+                    lines.append(f"  Security Profile {number}: {name}")
+            offset += bitmap_length
+        for _ in range(vendor_count):
+            if len(data) < offset + 4:
+                lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+                return "\n".join(lines)
+            oui = ":".join(f"{octet:02x}" for octet in data[offset : offset + 3])
+            lines.append(
+                f"Vendor Specific Security Profile: OUI {oui}, Type {data[offset + 3]}"
+            )
+            offset += 4
+        if offset < len(data):
+            field_length = (data[offset] & 0x0F) + 1
+            if len(data) < offset + field_length:
+                lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+                return "\n".join(lines)
+            field = data[offset : offset + field_length]
+            value = int.from_bytes(field, "little")
+            lines.append(f"Extended RSN Capabilities: {format_bytes_as_hex(field)}")
+            for position, label in WirelessNetworkBss.EXTENDED_RSN_CAPABILITY_BITS:
+                lines.append(f"  {label}: {value >> position & 0x01}")
+            offset += field_length
+        if offset < len(data):
+            lines.append(f"trailing (raw {format_bytes_as_hex(data[offset:])})")
+        return "\n".join(lines)
+
     UHR_OMP_UPDATE_TIMEOUTS = {
         0: "0",
         1: "128 us",
@@ -3819,6 +3927,12 @@ class WirelessNetworkBss:
 
         if eid_ext == 152:
             out = WirelessNetworkBss.__parse_uhr_capabilities(self, element_data)
+
+        if eid_ext == 159:
+            out = WirelessNetworkBss.__parse_tx_power_indication(element_data)
+
+        if eid_ext == 162:
+            out = WirelessNetworkBss.__parse_security_profile(element_data)
 
         if eid_ext == 110:  # BE Multi-Link Traffic Indication
             pass

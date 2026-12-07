@@ -1565,6 +1565,84 @@ class TestUhrElements:
         assert "truncated (raw 01 02)" in text
         assert "UHR PHY Capabilities" not in text
 
+    @pytest.mark.parametrize(
+        "octet, power",
+        [
+            (0x00, "-20 dBm/20 MHz (raw 0)"),
+            (0x14, "20 dBm/20 MHz (raw 20)"),
+            (0xFE, "40 dBm/20 MHz (raw 30)"),
+            (0x1F, "reserved (raw 31)"),
+        ],
+    )
+    def test_tx_power_indication(self, octet, power):
+        ie = _ext(bytes([159, octet]))
+        text = _ie_text(
+            _bss_with_ies(b"uhr", ie), "Extension: (159) Tx Power Indication"
+        )
+        assert text == f"AP Conducted Tx Power: {power}"
+
+    def test_truncated_tx_power_indication(self):
+        text = _ie_text(
+            _bss_with_ies(b"uhr", _ext(bytes([159]))),
+            "Extension: (159) Tx Power Indication",
+        )
+        assert text == "truncated"
+
+    def test_security_profile(self):
+        body = (
+            bytes([162, 0x03, 0x12])
+            + (0x0202).to_bytes(2, "little")
+            + bytes([0x00, 0x0F, 0xAC, 0x07])
+            + (0x04 | (1 << 5) | (1 << 18) | (1 << 37)).to_bytes(5, "little")
+        )
+        bss = _bss_with_ies(b"uhr", _ext(body))
+        text = _ie_text(bss, "Extension: (162) Security Profile")
+        for line in (
+            "Reduced RSN Capabilities: 0x03",
+            "  Extended Key ID: 1",
+            "  OCVC: 1",
+            "  Security Profile Bitmap Octets: 2",
+            "  Vendor Specific Security Profiles: 1",
+            "Security Profile Bitmap: 02 02",
+            "  Security Profile 1: EPPKE with SAE-GDH, GCMP-256, "
+            "encrypted (Re)Association",
+            "  Security Profile 9: SAE-GDH, GCMP-256",
+            "Vendor Specific Security Profile: OUI 00:0f:ac, Type 7",
+            "Extended RSN Capabilities: 24 00 04 00 20",
+            "  Protected TWT Operations Support: 0",
+            "  SAE Hash-To-Element: 1",
+            "  KEK In PASN: 1",
+            "  SMD: 1",
+        ):
+            assert line in text
+        assert "truncated" not in text
+        assert "trailing" not in text
+        assert "162" in bss.exie_numbers
+
+    def test_security_profile_reserved_number_and_no_extended_field(self):
+        body = bytes([162, 0x00, 0x03]) + (1 << 20).to_bytes(3, "little")
+        text = _ie_text(
+            _bss_with_ies(b"uhr", _ext(body)), "Extension: (162) Security Profile"
+        )
+        assert "  Security Profile 20: reserved" in text
+        assert "Extended RSN Capabilities" not in text
+        assert "truncated" not in text
+
+    @pytest.mark.parametrize(
+        "body, raw",
+        [
+            (bytes([162, 0x00]), "truncated (raw 00)"),
+            (bytes([162, 0x00, 0x02, 0x01]), "truncated (raw 01)"),
+            (bytes([162, 0x00, 0x10, 0x00, 0x0F]), "truncated (raw 00 0F)"),
+            (bytes([162, 0x00, 0x00, 0x02, 0x00]), "truncated (raw 02 00)"),
+        ],
+    )
+    def test_truncated_security_profile(self, body, raw):
+        text = _ie_text(
+            _bss_with_ies(b"uhr", _ext(body)), "Extension: (162) Security Profile"
+        )
+        assert raw in text
+
     def test_uhr_json_row(self, tmp_path):
         ies = _uhr_capabilities(0, 0) + _uhr_operation(0x0000)
         bss = _bss_with_ies(b"uhr", ies)
