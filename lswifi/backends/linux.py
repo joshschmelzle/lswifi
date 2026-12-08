@@ -260,7 +260,7 @@ class LinkInfo:
 _HE_GI = {0: "0.8", 1: "1.6", 2: "3.2"}
 _BAND_LABELS = {nl.BAND_2GHZ: "2.4 GHz", nl.BAND_5GHZ: "5 GHz", nl.BAND_6GHZ: "6 GHz"}
 _BAND_ORDER = (nl.BAND_2GHZ, nl.BAND_5GHZ, nl.BAND_6GHZ)
-_PHY_ORDER = ("HT", "VHT", "HE", "EHT")
+_PHY_ORDER = ("HT", "VHT", "HE", "EHT", "UHR")
 
 
 def _uint(attrs: dict[int, bytes], kind: int) -> int | None:
@@ -336,7 +336,17 @@ def parse_rate(payload: bytes) -> dict[str, Any] | None:
         or nl.RATE_INFO_HE_NSS in attrs
         or nl.RATE_INFO_HE_GI in attrs
     )
-    if eht:
+    uhr = (
+        nl.RATE_INFO_UHR_MCS in attrs
+        or nl.RATE_INFO_UHR_ELR in attrs
+        or nl.RATE_INFO_UHR_IM in attrs
+    )
+    if uhr:
+        phy = "UHR"
+        mcs = nl.get_uint(attrs, nl.RATE_INFO_UHR_MCS)
+        nss = nl.get_uint(attrs, nl.RATE_INFO_EHT_NSS)
+        gi = _he_gi(attrs, nl.RATE_INFO_EHT_GI)
+    elif eht:
         phy = "EHT"
         mcs = nl.get_uint(attrs, nl.RATE_INFO_EHT_MCS)
         nss = nl.get_uint(attrs, nl.RATE_INFO_EHT_NSS)
@@ -358,7 +368,7 @@ def parse_rate(payload: bytes) -> dict[str, Any] | None:
             mcs = raw % 8
             nss = raw // 8 + 1
         gi = "0.4" if nl.RATE_INFO_SHORT_GI in attrs else "0.8"
-    return {
+    rate = {
         "mbps": units / 10,
         "phy": phy,
         "mcs": mcs,
@@ -366,6 +376,11 @@ def parse_rate(payload: bytes) -> dict[str, Any] | None:
         "width_mhz": _rate_width(attrs),
         "gi": gi,
     }
+    if nl.RATE_INFO_UHR_ELR in attrs:
+        rate["elr"] = True
+    if nl.RATE_INFO_UHR_IM in attrs:
+        rate["im"] = True
+    return rate
 
 
 def format_rate(rate: dict[str, Any]) -> str:
@@ -380,6 +395,10 @@ def format_rate(rate: dict[str, Any]) -> str:
         details.append(f"{rate['width_mhz']} MHz")
     if rate.get("gi"):
         details.append(f"GI {rate['gi']}")
+    if rate.get("elr"):
+        details.append("ELR")
+    if rate.get("im"):
+        details.append("IM")
     text = f"{format_mbps(rate['mbps'])} Mbps"
     if details:
         text += ", " + ", ".join(details)
@@ -903,6 +922,8 @@ def _phy_flags(attrs: dict[int, bytes]) -> set[str]:
             flags.add("HE")
         if nl.BAND_IFTYPE_EHT_CAP_MAC in inner:
             flags.add("EHT")
+        if nl.BAND_IFTYPE_UHR_CAP_MAC in inner or nl.BAND_IFTYPE_UHR_CAP_PHY in inner:
+            flags.add("UHR")
     return flags
 
 
@@ -1709,7 +1730,7 @@ class LinuxBackend:
         def rate_json(rate: dict | None) -> dict | None:
             if not rate:
                 return None
-            return {
+            out = {
                 "mbps": rate["mbps"],
                 "phy": rate.get("phy"),
                 "mcs": rate.get("mcs"),
@@ -1717,6 +1738,10 @@ class LinuxBackend:
                 "width_mhz": rate.get("width_mhz"),
                 "gi": rate.get("gi"),
             }
+            for flag in ("elr", "im"):
+                if rate.get(flag):
+                    out[flag] = True
+            return out
 
         info = base | {
             "description": iface.description,

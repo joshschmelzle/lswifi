@@ -22,6 +22,12 @@ class TestPHYType:
         assert phy.name == "EHT"
         assert repr(phy) == "EHT"
 
+    def test_phy_uhr(self):
+        phy = PHYType("UHR")
+        assert phy.amendment == "bn"
+        assert phy.generation == "8"
+        assert str(phy) == "bn"
+
     def test_phy_he(self):
         phy = PHYType("HE")
         assert phy.amendment == "ax"
@@ -91,6 +97,10 @@ class TestPHYType:
         phy.promote("HE")
         assert phy.name == "EHT"
         assert phy.amendment == "be"
+        phy.promote("UHR")
+        phy.promote("EHT")
+        assert phy.name == "UHR"
+        assert phy.amendment == "bn"
 
 
 def _tlv(eid, body):
@@ -216,6 +226,12 @@ def _he_and_ht():
     return _ht_24() + _tlv(255, _he_capabilities())
 
 
+def _uhr_and_eht():
+    eht_operation = bytes.fromhex("6a0011000000")
+    uhr_operation = bytes.fromhex("970000")
+    return _he_and_ht() + _tlv(255, eht_operation) + _tlv(255, uhr_operation)
+
+
 def _exported(record, tmp_path):
     bss = WirelessNetworkBss(record)
     json_path = tmp_path / "out.json"
@@ -249,6 +265,7 @@ class TestPhyFromIes:
             ),
             pytest.param(_ofdm_5(), 5180, None, "OFDM", "a", id="ofdm-5"),
             pytest.param(_he_and_ht(), 2412, None, "HE", "ax", id="he-not-downgraded"),
+            pytest.param(_uhr_and_eht(), 2412, None, "UHR", "bn", id="uhr-over-eht"),
             pytest.param(
                 _ht_24(),
                 2412,

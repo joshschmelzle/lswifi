@@ -35,7 +35,7 @@ class Rates:
 
 
 # BSS membership selector values (bits 0-6) carried in the rates elements
-BSS_MEMBERSHIP_SELECTOR_VALUES = range(121, 128)
+BSS_MEMBERSHIP_SELECTOR_VALUES = range(120, 128)
 
 
 def get_rateset_from_ies(ies):

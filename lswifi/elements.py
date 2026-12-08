@@ -288,6 +288,7 @@ class WirelessNetworkBss:
         "sae-h2e",
         "he phy",
         "eht phy",
+        "uhr phy",
     }
 
     @staticmethod
@@ -635,9 +636,11 @@ class WirelessNetworkBss:
             elif eid in (1, 50) and body:
                 for octet in body:
                     value = octet & 0x7F
-                    if 0 < value < 121:
+                    if 0 < value < 120:
                         rates.add(value)
-        if 106 in ext_ids:
+        if 151 in ext_ids:
+            name = "UHR"
+        elif 106 in ext_ids:
             name = "EHT"
         elif 35 in ext_ids:
             name = "HE"
@@ -814,19 +817,20 @@ class WirelessNetworkBss:
                     lines.append(truncated(data[offset:]))
                     return "\n".join(lines)
                 bitmap = int.from_bytes(data[offset : offset + 2], "little")
-                punctured = [str(bit) for bit in range(16) if bitmap & (1 << bit)]
-                if punctured:
-                    which = ", ".join(punctured)
-                    lines.append(
-                        f"Disabled Subchannel Bitmap: 0x{bitmap:04x} "
-                        f"(punctured 20 MHz subchannels: {which})"
+                lines.append(
+                    WirelessNetworkBss._format_subchannel_bitmap(
+                        "Disabled Subchannel Bitmap", bitmap
                     )
-                else:
-                    lines.append(
-                        f"Disabled Subchannel Bitmap: 0x{bitmap:04x} "
-                        f"(no 20 MHz subchannels punctured)"
-                    )
+                )
         return "\n".join(lines)
+
+    @staticmethod
+    def _format_subchannel_bitmap(label, bitmap):
+        punctured = [str(bit) for bit in range(16) if bitmap & (1 << bit)]
+        if punctured:
+            which = ", ".join(punctured)
+            return f"{label}: 0x{bitmap:04x} (punctured 20 MHz subchannels: {which})"
+        return f"{label}: 0x{bitmap:04x} (no 20 MHz subchannels punctured)"
 
     @staticmethod
     def _truncated_text(rest):
@@ -1066,6 +1070,497 @@ class WirelessNetworkBss:
         )
         return "\n".join(lines)
 
+    DBE_BANDWIDTHS = {
+        1: "40 MHz",
+        2: "80 MHz",
+        3: "160 MHz",
+        4: "320 MHz-1",
+        5: "320 MHz-2",
+    }
+
+    @staticmethod
+    def _format_duo_operation(data):
+        if len(data) < 1:
+            return None
+        bsrp = data[0] & 0x1F
+        lines = [
+            f"DUO Operation Parameters: 0x{data[0]:02x}",
+            f"  Max Standalone DUO BSRP: {bsrp + 1} (raw {bsrp})",
+        ]
+        return lines, 1
+
+    @staticmethod
+    def _format_dps_operation(data):
+        if len(data) < 4:
+            return None
+        value = int.from_bytes(data[:4], "little")
+        parameterized = bool(value & 0x00020000)
+        lines = [
+            f"DPS Operation Parameters: {format_bytes_as_hex(data[:4])}",
+            f"  DPS Padding Delay: {(value & 0x3F) * 4} us",
+            f"  DPS Transition Delay: {((value >> 8) & 0x3F) * 4} us",
+            f"  ICF Required: {(value >> 16) & 0x01}",
+            f"  Parameterized Mode: {int(parameterized)}",
+        ]
+        if parameterized:
+            lc_width = {0: "20", 1: "40", 2: "80", 3: "160", 4: "320"}.get(
+                (value >> 18) & 0x07
+            )
+            lc_width_text = "reserved" if lc_width is None else f"{lc_width} MHz"
+            lines.extend(
+                [
+                    f"  LC Mode Bandwidth: {lc_width_text}",
+                    f"  LC Mode Nss: {((value >> 21) & 0x0F) + 1} SS",
+                    f"  LC Mode MCS: {(value >> 25) & 0x0F}",
+                ]
+            )
+        lines.append(f"  Mobile AP DPS Static HCM: {(value >> 29) & 0x01}")
+        return lines, 4
+
+    @staticmethod
+    def _format_npca_operation(data):
+        if len(data) < 4:
+            return None
+        value = int.from_bytes(data[:4], "little")
+        bitmap_present = bool(value & 0x08000000)
+        size = 6 if bitmap_present else 4
+        if len(data) < size:
+            return None
+        lines = [
+            f"NPCA Operation Parameters: {format_bytes_as_hex(data[:size])}",
+            f"  NPCA Primary Channel: {value & 0xFF}",
+            f"  NPCA Minimum Duration Threshold: {512 + ((value >> 8) & 0x0F) * 128} us",
+            f"  NPCA Switching Delay: {((value >> 12) & 0x3F) * 4} us",
+            f"  NPCA Switching Back Delay: {((value >> 18) & 0x3F) * 4} us",
+            f"  Initial NPCA QSRC: {(value >> 24) & 0x03}",
+            f"  MOPLEN NPCA: {(value >> 26) & 0x01}",
+        ]
+        if bitmap_present:
+            bitmap = int.from_bytes(data[4:6], "little")
+            lines.append(
+                "  "
+                + WirelessNetworkBss._format_subchannel_bitmap(
+                    "NPCA Disabled Subchannel Bitmap", bitmap
+                )
+            )
+        return lines, size
+
+    @staticmethod
+    def _format_pedca_operation(data):
+        if len(data) < 2:
+            return None
+        value = int.from_bytes(data[:2], "little")
+        ecw_min = value & 0x07
+        ecw_max = (value >> 3) & 0x07
+        lines = [
+            f"P-EDCA Operation Parameters: 0x{value:04x}",
+            f"  P-EDCA ECWmin: {ecw_min} (CWmin {2**ecw_min - 1})",
+            f"  P-EDCA ECWmax: {ecw_max} (CWmax {2**ecw_max - 1})",
+            f"  P-EDCA AIFSN: {(value >> 6) & 0x07}",
+            f"  CW DS: {(value >> 9) & 0x03}",
+            f"  P-EDCA PSRC Threshold: {(value >> 11) & 0x07}",
+            f"  P-EDCA QSRC Threshold: {(value >> 14) & 0x03}",
+        ]
+        return lines, 2
+
+    @staticmethod
+    def _format_dbe_operation(data):
+        if len(data) < 1:
+            return None
+        params = data[0]
+        bitmap_present = bool(params & 0x08)
+        envelope_count = (params & 0x70) >> 4
+        bandwidth = WirelessNetworkBss.DBE_BANDWIDTHS.get(params & 0x07, "reserved")
+        lines = [
+            f"DBE Operation Parameters: 0x{params:02x}",
+            f"  DBE Bandwidth: {bandwidth}",
+            f"  Transmit Power Envelope Elements For DBE: {envelope_count}",
+        ]
+        offset = 1
+        if bitmap_present:
+            if len(data) < offset + 2:
+                return None
+            bitmap = int.from_bytes(data[offset : offset + 2], "little")
+            lines.append(
+                "  "
+                + WirelessNetworkBss._format_subchannel_bitmap(
+                    "DBE Disabled Subchannel Bitmap", bitmap
+                )
+            )
+            offset += 2
+        for _ in range(envelope_count):
+            if len(data) < offset + 2:
+                return None
+            end = offset + 2 + data[offset + 1]
+            if len(data) < end:
+                return None
+            body = data[offset + 2 : end]
+            if data[offset] == 195:
+                envelope = WirelessNetworkBss.__parse_tx_power_envelope(body)
+                lines.append("  DBE Transmit Power Envelope:")
+                lines.extend(f"    {line}" for line in envelope.splitlines())
+            else:
+                lines.append(
+                    f"  DBE Element {data[offset]}: {format_bytes_as_hex(body)}"
+                )
+            offset = end
+        return lines, offset
+
+    def __parse_uhr_operation(self, element_data):
+        """UHR Operation (ext 151).
+
+        A 2-octet UHR Operation Control field, then the DUO, DPS, NPCA,
+        P-EDCA and DBE Operation Parameters fields in that order, each only
+        when the matching present bit is set. Beacons carry none of them.
+        """
+        if self is not None:
+            self.phy_type.promote("UHR")
+            if "bn" not in self.modes:
+                self.modes.append("bn")
+
+        data = bytes(element_data[1:])
+        if len(data) < 2:
+            return WirelessNetworkBss._truncated_text(data)
+
+        control = int.from_bytes(data[:2], "little")
+        dbe_enabled = bool(control & 0x0008)
+        lines = [
+            f"UHR Operation Control: 0x{control:04x}",
+            f"  DPS Enabled: {control & 0x0001}",
+            f"  NPCA Enabled: {(control & 0x0002) >> 1}",
+            f"  P-EDCA Enabled: {(control & 0x0004) >> 2}",
+            f"  DBE Enabled: {int(dbe_enabled)}",
+        ]
+        if dbe_enabled:
+            bandwidth = WirelessNetworkBss.DBE_BANDWIDTHS.get(
+                (control & 0x0070) >> 4, "reserved"
+            )
+            lines.append(f"  DBE Bandwidth: {bandwidth}")
+        lines.extend(
+            [
+                f"  ELR Rx Enabled: {(control & 0x0080) >> 7}",
+                f"  DUO Operation Parameters Present: {(control & 0x0100) >> 8}",
+                f"  DPS Operation Parameters Present: {(control & 0x0200) >> 9}",
+                f"  NPCA Operation Parameters Present: {(control & 0x0400) >> 10}",
+                f"  P-EDCA Operation Parameters Present: {(control & 0x0800) >> 11}",
+                f"  DBE Operation Parameters Present: {(control & 0x1000) >> 12}",
+                f"  AP PUO Enabled: {(control & 0x2000) >> 13}",
+            ]
+        )
+
+        offset = 2
+        for present_bit, formatter in (
+            (0x0100, WirelessNetworkBss._format_duo_operation),
+            (0x0200, WirelessNetworkBss._format_dps_operation),
+            (0x0400, WirelessNetworkBss._format_npca_operation),
+            (0x0800, WirelessNetworkBss._format_pedca_operation),
+            (0x1000, WirelessNetworkBss._format_dbe_operation),
+        ):
+            if not control & present_bit:
+                continue
+            formatted = formatter(data[offset:])
+            if formatted is None:
+                lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+                return "\n".join(lines)
+            field_lines, size = formatted
+            lines.extend(field_lines)
+            offset += size
+        if offset < len(data):
+            lines.append(f"trailing (raw {format_bytes_as_hex(data[offset:])})")
+        return "\n".join(lines)
+
+    @staticmethod
+    def __parse_tx_power_indication(element_data):
+        """Tx Power Indication (ext 159).
+
+        One octet. B0-B4 hold the AP Conducted Tx Power, in units where
+        the power is -20 + 2 * value dBm per 20 MHz. Value 31 is reserved.
+        """
+        data = bytes(element_data[1:])
+        if len(data) < 1:
+            return WirelessNetworkBss._truncated_text(data)
+        value = data[0] & 0x1F
+        power = "reserved" if value == 31 else f"{2 * value - 20} dBm/20 MHz"
+        lines = [f"AP Conducted Tx Power: {power} (raw {value})"]
+        if len(data) > 1:
+            lines.append(f"trailing (raw {format_bytes_as_hex(data[1:])})")
+        return "\n".join(lines)
+
+    SECURITY_PROFILES = {
+        0: "EPPKE, GCMP-256, encrypted (Re)Association",
+        1: "EPPKE with SAE-GDH, GCMP-256, encrypted (Re)Association",
+        2: "EPPKE with FT-SAE-GDH, GCMP-256, encrypted (Re)Association",
+        3: ".1X-SHA256, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        4: "FT-.1X, GCMP-256, .1X in Authentication frames, encrypted (Re)Association",
+        5: ".1X-SHA384, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        6: "FT-.1X-SHA384, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        7: ".1X-CNSA-SHA384, GCMP-256, .1X in Authentication frames, "
+        "encrypted (Re)Association",
+        8: "OWE, GCMP-256",
+        9: "SAE-GDH, GCMP-256",
+        10: "FT-SAE-GDH, GCMP-256",
+        11: ".1X-SHA256, GCMP-256",
+        12: "FT-.1X, GCMP-256",
+        13: ".1X-SHA384, GCMP-256",
+        14: "FT-.1X-SHA384, GCMP-256",
+        15: ".1X-CNSA-SHA384, GCMP-256",
+    }
+
+    EXTENDED_RSN_CAPABILITY_BITS = (
+        (4, "Protected TWT Operations Support"),
+        (5, "SAE Hash-To-Element"),
+        (18, "KEK In PASN"),
+        (37, "SMD"),
+    )
+
+    @staticmethod
+    def __parse_security_profile(element_data):
+        """Security Profile (ext 162).
+
+        Reduced RSN Capabilities (1 octet), Security Profile Indication
+        (1 octet: bitmap length in B0-B3, vendor profile count in B4-B7),
+        the Security Profile Bitmap, 4-octet vendor profiles (OUI and
+        type), then the Extended RSN Capabilities field.
+        """
+        data = bytes(element_data[1:])
+        if len(data) < 2:
+            return WirelessNetworkBss._truncated_text(data)
+        reduced = data[0]
+        indication = data[1]
+        bitmap_length = indication & 0x0F
+        vendor_count = indication >> 4
+        lines = [
+            f"Reduced RSN Capabilities: 0x{reduced:02x}",
+            f"  Extended Key ID: {reduced & 0x01}",
+            f"  OCVC: {(reduced & 0x02) >> 1}",
+            f"Security Profile Indication: 0x{indication:02x}",
+            f"  Security Profile Bitmap Octets: {bitmap_length}",
+            f"  Vendor Specific Security Profiles: {vendor_count}",
+        ]
+        offset = 2
+        if len(data) < offset + bitmap_length:
+            lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+            return "\n".join(lines)
+        if bitmap_length:
+            bitmap = data[offset : offset + bitmap_length]
+            lines.append(f"Security Profile Bitmap: {format_bytes_as_hex(bitmap)}")
+            value = int.from_bytes(bitmap, "little")
+            for number in range(bitmap_length * 8):
+                if value >> number & 0x01:
+                    name = WirelessNetworkBss.SECURITY_PROFILES.get(number, "reserved")
+                    lines.append(f"  Security Profile {number}: {name}")
+            offset += bitmap_length
+        for _ in range(vendor_count):
+            if len(data) < offset + 4:
+                lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+                return "\n".join(lines)
+            oui = ":".join(f"{octet:02x}" for octet in data[offset : offset + 3])
+            lines.append(
+                f"Vendor Specific Security Profile: OUI {oui}, Type {data[offset + 3]}"
+            )
+            offset += 4
+        if offset < len(data):
+            field_length = (data[offset] & 0x0F) + 1
+            if len(data) < offset + field_length:
+                lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+                return "\n".join(lines)
+            field = data[offset : offset + field_length]
+            value = int.from_bytes(field, "little")
+            lines.append(f"Extended RSN Capabilities: {format_bytes_as_hex(field)}")
+            for position, label in WirelessNetworkBss.EXTENDED_RSN_CAPABILITY_BITS:
+                lines.append(f"  {label}: {value >> position & 0x01}")
+            offset += field_length
+        if offset < len(data):
+            lines.append(f"trailing (raw {format_bytes_as_hex(data[offset:])})")
+        return "\n".join(lines)
+
+    UHR_OMP_UPDATE_TIMEOUTS = {
+        0: "0",
+        1: "128 us",
+        2: "256 us",
+        3: "512 us",
+        4: "1 TU",
+        5: "2 TU",
+        6: "4 TU",
+        7: "8 TU",
+        8: "16 TU",
+        9: "32 TU",
+        10: "64 TU",
+        11: "128 TU",
+    }
+
+    @staticmethod
+    def _uhr_mac_capability_lines(mac):
+        value = int.from_bytes(mac, "little")
+
+        def bit(position):
+            return (value >> position) & 0x01
+
+        timeout = WirelessNetworkBss.UHR_OMP_UPDATE_TIMEOUTS.get(
+            (value >> 22) & 0x0F, "reserved"
+        )
+        return [
+            f"UHR MAC Capabilities: {format_bytes_as_hex(mac)}",
+            f"  DPS Support: {bit(0)}",
+            f"  DPS Assisting Support: {bit(1)}",
+            f"  DPS AP Static HCM Support: {bit(2)}",
+            f"  NPCA Support: {bit(4)}",
+            f"  Enhanced BSR Support: {bit(5)}",
+            f"  Additional Mapped TID Support: {bit(6)}",
+            f"  EOTSP Support: {bit(7)}",
+            f"  DSO Support: {bit(8)}",
+            f"  P-EDCA Support: {bit(9)}",
+            f"  DBE Support: {bit(10)}",
+            f"  UL LLI Support: {bit(11)}",
+            f"  Peer-to-peer LLI Support: {bit(12)}",
+            f"  PUO Support: {bit(13)}",
+            f"  AP PUO Support: {bit(14)}",
+            f"  DUO Support: {bit(15)}",
+            f"  OM Control UL MU Data Disable Rx Support: {bit(16)}",
+            f"  AOM Support: {bit(17)}",
+            f"  IFCS Location Support: {bit(18)}",
+            f"  TXSPG Support: {bit(20)}",
+            f"  TXOP Return Support In TXSPG: {bit(21)}",
+            f"  UHR Operating Mode And Parameters Update Timeout: {timeout}",
+            "  Parameter Update Adv Notification Interval: "
+            f"{(value >> 26) & 0x1F} TBTTs",
+            f"  Update Indication In TIM Interval: {(value >> 31) & 0x1F} TBTTs",
+            f"  Bounded ESS: {bit(36)}",
+            f"  BTM Assurance: {bit(37)}",
+            f"  Co-BF Support: {bit(38)}",
+            f"  Co-SR Support: {bit(39)}",
+            f"  MAPC Enhanced Measurement Support: {bit(40)}",
+            f"  Extended Channel Usage Support: {bit(42)}",
+        ]
+
+    @staticmethod
+    def _uhr_phy_capability_lines(phy):
+        value = int.from_bytes(phy, "little")
+
+        def bit(position):
+            return (value >> position) & 0x01
+
+        def sounding_nss(position):
+            return "up to 8 SS" if bit(position) else "up to 4 SS"
+
+        def ueqm_nss(position):
+            encoded = (value >> position) & 0x03
+            return f"{encoded + 1} SS" if encoded else "not supported"
+
+        return [
+            f"UHR PHY Capabilities: {format_bytes_as_hex(phy)}",
+            f"  Max Nss Rx For Sounding NDP (<= 80 MHz): {sounding_nss(0)}",
+            f"  Max Nss Rx For Sounding NDP (160 MHz): {sounding_nss(2)}",
+            f"  Max Nss Rx For Sounding NDP (320 MHz): {sounding_nss(4)}",
+            f"  ELR Tx Support: {bit(6)}",
+            f"  ELR Rx Support: {bit(7)}",
+            f"  Partial BW UL MU-MIMO Support: {bit(9)}",
+            f"  MCS 15 Support: {bit(10)}",
+            f"  2xLDPC Tx Support: {bit(11)}",
+            f"  2xLDPC Rx Support: {bit(12)}",
+            f"  UEQM Tx Max Nss: {ueqm_nss(13)}",
+            f"  UEQM Rx Max Nss: {ueqm_nss(15)}",
+            f"  Co-BF Joint Sounding Support: {bit(18)}",
+            f"  IM Tx Support: {bit(19)}",
+            f"  IM Rx Support: {bit(20)}",
+            f"  Co-SR Mode 1 Support: {bit(21)}",
+            f"  Co-SR Mode 2 Support: {bit(22)}",
+            f"  DRU DBW=20 In PBW=20 MHz Support: {bit(23)}",
+            f"  DRU DBW=40 In PBW=40 MHz Support: {bit(24)}",
+            f"  DRU DBW=80 In PBW=80 MHz Support: {bit(25)}",
+            f"  DRU DBW=80 In PBW=160 MHz Support: {bit(26)}",
+            f"  DRU DBW=80 In PBW=320 MHz Support: {bit(27)}",
+            f"  DRU DBW=20 In PBW>=80 MHz Support: {bit(28)}",
+            f"  DRU DBW=40 In PBW>=80 MHz Support: {bit(29)}",
+            f"  DRU DBW=60 In PBW>=80 MHz Support: {bit(30)}",
+            f"  DRU+RRU Hybrid Mode Support: {bit(31)}",
+        ]
+
+    @staticmethod
+    def _dbe_bandwidth_capability_lines(width, data):
+        mcs = data[:3]
+        caps = data[3]
+        lines = [
+            f"DBE Capabilities ({width} MHz): {format_bytes_as_hex(data)}",
+            f"  EHT-MCS Map ({width} MHz): {format_bytes_as_hex(mcs)}",
+        ]
+        for label, octet in zip(
+            ("MCS 0-9", "MCS 10-11", "MCS 12-13"), mcs, strict=True
+        ):
+            lines.append("  " + WirelessNetworkBss._eht_nss_line(label, octet))
+        lines.extend(
+            [
+                f"  Sounding Dimensions: {(caps & 0x07) + 1} SS",
+                f"  Non-OFDMA UL MU-MIMO: {(caps & 0x08) >> 3}",
+                f"  MU Beamformer: {(caps & 0x10) >> 4}",
+                f"  Beamformee SS: {((caps & 0xE0) >> 5) + 1} SS",
+            ]
+        )
+        return lines
+
+    @staticmethod
+    def _dbe_capability_lines(data):
+        if len(data) < 3:
+            return [WirelessNetworkBss._truncated_text(data)], len(data)
+        value = int.from_bytes(data[:3], "little")
+        max_width = {1: "40 MHz", 2: "80 MHz", 3: "160 MHz", 4: "320 MHz"}.get(
+            value & 0x07, "reserved"
+        )
+        lines = [
+            f"DBE Capability Parameters: {format_bytes_as_hex(data[:3])}",
+            f"  Max Supported DBE Bandwidth: {max_width}",
+            f"  Max DBE Bandwidth Switch Time: {(value >> 8) & 0xFF} TU",
+            f"  DBE Mode Change Interval: {(value >> 16) & 0xFF} min",
+        ]
+        offset = 3
+        for present_bit, width in ((0x08, "160"), (0x10, "320")):
+            if not value & present_bit:
+                continue
+            if len(data) < offset + 4:
+                lines.append(WirelessNetworkBss._truncated_text(data[offset:]))
+                return lines, len(data)
+            lines.extend(
+                WirelessNetworkBss._dbe_bandwidth_capability_lines(
+                    width, data[offset : offset + 4]
+                )
+            )
+            offset += 4
+        return lines, offset
+
+    def __parse_uhr_capabilities(self, element_data):
+        """UHR Capabilities (ext 152).
+
+        6 UHR MAC octets and 5 UHR PHY octets, then the DBE Capability
+        Parameters field when the DBE Support bit is set. Fields reserved for
+        an AP are not shown.
+        """
+        if self is not None:
+            self.phy_type.promote("UHR")
+            if "bn" not in self.modes:
+                self.modes.append("bn")
+
+        data = bytes(element_data[1:])
+        if len(data) < 6:
+            return WirelessNetworkBss._truncated_text(data)
+        mac = data[:6]
+        lines = WirelessNetworkBss._uhr_mac_capability_lines(mac)
+        if len(data) < 11:
+            lines.append(WirelessNetworkBss._truncated_text(data[6:]))
+            return "\n".join(lines)
+        lines.extend(WirelessNetworkBss._uhr_phy_capability_lines(data[6:11]))
+
+        offset = 11
+        if mac[1] & 0x04:
+            dbe_lines, size = WirelessNetworkBss._dbe_capability_lines(data[offset:])
+            lines.extend(dbe_lines)
+            offset += size
+        if offset < len(data):
+            lines.append(f"trailing (raw {format_bytes_as_hex(data[offset:])})")
+        return "\n".join(lines)
+
     @staticmethod
     def _format_eml_capabilities(value):
         """EML Capabilities (2 octets), IEEE 802.11be Tables 9-417i through 9-417m."""
@@ -1153,7 +1648,9 @@ class WirelessNetworkBss:
         recommended_text = (
             "not specified" if recommended == 15 else str(recommended + 1)
         )
-        return [
+        ba_bitmap = (value & 0x1C00) >> 10
+        ba_bitmap_text = {1: "512", 2: "1024"}.get(ba_bitmap, "reserved")
+        lines = [
             f"Extended MLD Capabilities And Operations: 0x{value:04x}",
             f"  Operation Parameter Update: {value & 0x0001}",
             f"  Recommended Max Simultaneous Links: {recommended_text} (raw {recommended})",
@@ -1161,6 +1658,42 @@ class WirelessNetworkBss:
             f"  EMLSR Enabled On One Link: {(value & 0x0040) >> 6}",
             f"  BTM MLD Recommendation For Multiple APs: {(value & 0x0080) >> 7}",
         ]
+        if value & 0x0100:
+            lines.append("  Multi-Link Power Management Support: 1")
+        if ba_bitmap:
+            lines.append(
+                f"  Max DL BA Bitmap Length: {ba_bitmap_text} (raw {ba_bitmap})"
+            )
+        if value & 0x2000:
+            lines.append("  DL Dual BA Support: 1")
+        return lines
+
+    @staticmethod
+    def _format_enhanced_critical_updates(value):
+        update_type = {
+            0: "no UHR update",
+            1: "UHR mode update",
+        }.get((value >> 4) & 0x07, "reserved")
+        lines = [
+            "Enhanced Critical Updates Information:",
+            f"  Enhanced BSS Parameter Change Count: {value & 0x0F}",
+            f"  Critical Update Type: {update_type}",
+        ]
+        if value & 0x80:
+            lines.append("  Enhanced All Updates Included")
+        return lines
+
+    @staticmethod
+    def _format_age_of_bss_load(value):
+        age = {
+            0: "under 5000 TUs",
+            1: "5000 to 10000 TUs",
+            2: "10000 to 20000 TUs",
+            3: "20000 to 30000 TUs",
+            4: "30000 to 60000 TUs",
+            5: "60000 TUs or more",
+        }.get(value, "reserved")
+        return f"Age Of BSS Load: {age} (raw {value})"
 
     def __parse_multi_link(self, element_data):
         """Multi-Link (ext 107).
@@ -1277,9 +1810,11 @@ class WirelessNetworkBss:
                     )
                 )
             elif kind == "enh":
-                lines.append(f"Enhanced Critical Update: 0x{chunk[0]:02x}")
+                lines.extend(
+                    WirelessNetworkBss._format_enhanced_critical_updates(chunk[0])
+                )
             elif kind == "age":
-                lines.append(f"Age Of BSS Load: {chunk[0]}")
+                lines.append(WirelessNetworkBss._format_age_of_bss_load(chunk[0]))
         if not incomplete and offset < len(available):
             lines.append(
                 "Additional Common Info: " + format_bytes_as_hex(available[offset:])
@@ -2004,6 +2539,13 @@ class WirelessNetworkBss:
                 base_out += "\n    Disabled Link Indication"
 
             offset += 3
+
+            if offset < len(tbtt_info):
+                for line in WirelessNetworkBss._format_enhanced_critical_updates(
+                    tbtt_info[offset]
+                ):
+                    base_out += f"\n  {line}"
+                offset += 1
 
         if self is None:
             return base_out
@@ -3425,6 +3967,18 @@ class WirelessNetworkBss:
         if eid_ext == 108:  # BE EHT Capabilities
             out = WirelessNetworkBss.__parse_eht_capabilities(self, element_data)
 
+        if eid_ext == 151:
+            out = WirelessNetworkBss.__parse_uhr_operation(self, element_data)
+
+        if eid_ext == 152:
+            out = WirelessNetworkBss.__parse_uhr_capabilities(self, element_data)
+
+        if eid_ext == 159:
+            out = WirelessNetworkBss.__parse_tx_power_indication(element_data)
+
+        if eid_ext == 162:
+            out = WirelessNetworkBss.__parse_security_profile(element_data)
+
         if eid_ext == 110:  # BE Multi-Link Traffic Indication
             pass
 
@@ -4260,7 +4814,7 @@ class WirelessNetworkBss:
         return f"DTIM Period: {dtim}"
 
     # BSS membership selector values (bits 0-6, without MSB)
-    # Per IEEE 802.11-2020 Table 9-93 and 802.11ax/be amendments
+    # Per IEEE 802.11-2020 Table 9-93 and 802.11ax/be/bn amendments
     BSS_MEMBERSHIP_SELECTORS = {
         127: "HT PHY",
         126: "VHT PHY",
@@ -4269,6 +4823,7 @@ class WirelessNetworkBss:
         123: "SAE-H2E",
         122: "HE PHY",
         121: "EHT PHY",
+        120: "UHR PHY",
     }
 
     def __parse_rates(edata):
@@ -4279,14 +4834,14 @@ class WirelessNetworkBss:
         - Each octet encodes either a rate or a BSS membership selector
         - MSB (bit 7) set to 1 indicates basic rate or basic BSS membership selector
         - Bits 6-0 contain the rate value (in 500 kb/s units) or selector value
-        - BSS membership selector values are 121-127 (see Table 9-93)
+        - BSS membership selector values are 120-127 (see Table 9-93)
         """
         supported_rates = ""
         for _byte in list(memoryview(edata)):
             is_basic = get_bit(_byte, 7)
             value = trim_most_significant_bit(_byte)
 
-            # Check if this is a BSS membership selector (values 121-127)
+            # Check if this is a BSS membership selector (values 120-127)
             if value in WirelessNetworkBss.BSS_MEMBERSHIP_SELECTORS:
                 selector_name = WirelessNetworkBss.BSS_MEMBERSHIP_SELECTORS[value]
                 supported_rates += f" {selector_name}"
