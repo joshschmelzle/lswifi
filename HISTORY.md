@@ -4,6 +4,18 @@ Release History
 RELEASED
 --------
 
+0.6.2 (2026-12-07)
+------------------
+
+- lswifi decodes the 802.11bn D2.0 UHR Operation, UHR Capabilities, Tx Power Indication, and Security Profile elements, and names extension elements 153 through 158. Reduced Neighbor Report entries and Basic Multi-Link elements decode the fields added for UHR APs (#223).
+- A BSS with a UHR Operation or UHR Capabilities element reports PHY UHR, amendment `bn`, and generation 8. Basic rates show selector 120 as `UHR PHY` (#223).
+- `--json` and `--csv` report `phy_type` `bn` for a UHR BSS, and `modes` can include `bn`. Parsers that match `phy_type` against a fixed list need the new value (#223).
+- On Linux, link rates with the kernel UHR MCS attribute report PHY UHR, and adapters with UHR capabilities list UHR. The `tx_rate` and `rx_rate` objects in `--get-interfaces --json` and `--watchevents --json` gain `elr` and `im` keys when the kernel sets the extended long range or interference mitigation flags (#223).
+- On macOS, lswifi requires `pyobjc-framework-CoreWLAN` and `pyobjc-framework-CoreLocation` 13.1 or newer instead of 12.0 (#221).
+- The CLI help describes each option in plain words, and the README help block gains the `-d/--country` line (#201).
+- The upgrade hint uses the Python interpreter that runs lswifi, so macOS and Linux show `python3` and a Windows path with spaces is quoted (#202).
+- The README and docs cover macOS and Linux support and gain a docs index (#209, #210, #211, #212, #213, #214).
+
 0.6.1 (2026-11-13)
 ------------------
 
