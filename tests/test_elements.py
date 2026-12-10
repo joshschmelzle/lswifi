@@ -197,9 +197,7 @@ class TestElements:
         for row in rows.values():
             assert row["rates_basic"] == ["6", "12"]
             assert row["rates_data"] == ["9"]
-            assert all(
-                value is not None for key, value in row.items() if key != "uptime"
-            )
+            assert all(value is not None for value in row.values())
         scanner.print_bss_list(
             out,
             length,

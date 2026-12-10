@@ -95,7 +95,8 @@ def _missing_or_retyped(expected, actual):
     problems = []
     for key, types in expected.items():
         if key not in actual:
-            problems.append(f"{key}: removed")
+            if "absent" not in types:
+                problems.append(f"{key}: removed")
         elif not set(actual[key]) <= set(types):
             problems.append(f"{key}: {types} -> {actual[key]}")
     return problems

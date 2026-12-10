@@ -73,7 +73,7 @@
       "string"
     ],
     "uptime": [
-      "null",
+      "absent",
       "string"
     ],
     "utilization": [
@@ -154,7 +154,7 @@
       "string"
     ],
     "uptime": [
-      "null",
+      "absent",
       "string"
     ],
     "utilization": [

@@ -88,9 +88,8 @@ JSON_KEYS = {
     "spatial_streams",
     "ssid",
     "stations",
-    "uptime",
     "utilization",
-}
+} | ({"uptime"} if helpers.uptime_available() else set())
 
 
 def parse(argv):
@@ -228,7 +227,7 @@ class TestWindowsMapper:
         if helpers.uptime_available():
             assert row["uptime"] == "00d 0:03:32"
         else:
-            assert row["uptime"] is None
+            assert "uptime" not in row
 
 
 class TestFactory:
