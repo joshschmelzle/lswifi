@@ -378,11 +378,10 @@ class TestHtCapabilities:
 
 def _pop_environment_fields(row):
     assert isinstance(row.pop("timestamp"), str)
-    uptime = row.pop("uptime")
     if uptime_available():
-        assert isinstance(uptime, str)
+        assert isinstance(row.pop("uptime"), str)
     else:
-        assert uptime is None
+        assert "uptime" not in row
 
 
 def test_fixture_json_output_is_unchanged(tmp_path):

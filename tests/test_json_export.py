@@ -140,7 +140,7 @@ def test_uptime_hidden_off_windows(tmp_path, monkeypatch):
         Session([short, long]), app.ApNames.OFF, str(csv_path), str(json_path), args
     )
     assert [col.header.value for col in out[0] if "UPTIME" in col.header.value] == []
-    assert [row["uptime"] for row in json_out] == [None, None]
+    assert ["uptime" in row for row in json_out] == [False, False]
     assert [row["bssid"] for row in json_out] == [
         "02:00:00:00:00:02",
         "02:00:00:00:00:01",
@@ -150,7 +150,7 @@ def test_uptime_hidden_off_windows(tmp_path, monkeypatch):
         "02:00:00:00:00:01",
     ]
     document = json.loads(json_path.read_text())
-    assert document["scan_data"][0]["uptime"] is None
+    assert "uptime" not in document["scan_data"][0]
     header = csv_path.read_text().splitlines()[0]
     assert "uptime" not in header.split(",")
     assert args.uptime is False

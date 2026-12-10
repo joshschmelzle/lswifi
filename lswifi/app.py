@@ -1273,8 +1273,10 @@ class lswifi:
                             "spatial_streams": str(bss.spatial_streams),
                             "ssid": str(bss.ssid),
                             "stations": str(bss.stations),
-                            "uptime": (
-                                str(bss.uptime).strip() if show_uptime else None
+                            **(
+                                {"uptime": str(bss.uptime).strip()}
+                                if show_uptime
+                                else {}
                             ),
                             "utilization": str(bss.utilization).strip(),
                         }
