@@ -2,12 +2,11 @@ import contextlib
 import hashlib
 import json
 import re
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
-import pytest
+from tests.support import branch_base, require_git_checkout, run_git
 
 ROOT = Path(__file__).parent.parent
 BASELINE_PATH = Path(__file__).parent / "contracts" / "vendor_names_baseline.json"
@@ -68,16 +67,9 @@ def vendor_names_in(text):
     return Counter(word for word in candidates if digest(word) in VENDOR_NAME_DIGESTS)
 
 
-def _git(*args):
-    return subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=False
-    )
-
-
 def _tracked_files():
-    listing = _git("ls-files", "-z", *CHECKED_TREES)
-    if listing.returncode != 0:
-        pytest.skip("not a git checkout")
+    require_git_checkout(ROOT)
+    listing = run_git(ROOT, "ls-files", "-z", *CHECKED_TREES)
     return [ROOT / name for name in listing.stdout.split("\0") if name]
 
 
@@ -111,10 +103,8 @@ def test_no_new_vendor_names_in_tree():
 
 
 def test_no_vendor_names_in_branch_commit_messages():
-    base = _git("merge-base", "HEAD", "origin/main")
-    if base.returncode != 0:
-        pytest.skip("origin/main is not available")
-    log = _git("log", "--format=%h%x01%B%x00", f"{base.stdout.strip()}..HEAD")
+    base = branch_base(ROOT)
+    log = run_git(ROOT, "log", "--format=%h%x01%B%x00", f"{base}..HEAD")
     commits = [entry.strip().split("\x01", 1) for entry in log.stdout.split("\0")]
     offending = [
         f"{sha}: {sorted(vendor_names_in(message))}"
