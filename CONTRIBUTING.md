@@ -18,7 +18,7 @@ Steps:
 1. Check for open issues or open a fresh issue to start a discussion around a feature idea or bug.
 2. Fork the repository on GitHub to start making your changes.
 3. Please write a test which shows that the bug was fixed or that the feature works as expected.
-4. Check that your code follows the [Style Guide](https://github.com/joshschmelzle/lswifi/blob/main/docs/STYLEGUIDE.md).
+4. Run `python -m pytest`. The suite checks the output, dependency, JSON and comment rules.
 5. Send a pull request.
 
 ## Good Bug Reports

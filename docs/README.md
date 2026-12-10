@@ -17,11 +17,6 @@ Reference
 - [CAPABILITY_LOGIC.md](CAPABILITY_LOGIC.md): the information element and capability rules behind the SECURITY, AUTH, ENCRYPTION, PMF, and amendments columns. The three platforms decode with these rules.
 - [KNOWN_ISSUES.md](KNOWN_ISSUES.md): reproducible driver and API bugs with field reports; the entries are Windows-era. Per-platform limitations are in MACOS.md and LINUX.md instead.
 
-Contributing
-------------
-
-- [STYLEGUIDE.md](STYLEGUIDE.md): output, dependency, and naming rules for code changes.
-
 Maintainer procedures
 ---------------------
 
