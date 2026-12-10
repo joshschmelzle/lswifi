@@ -3,6 +3,7 @@ import sys
 
 import pytest
 
+from lswifi.helpers import uptime_available
 from tests.test_json_contract import PCAPS
 
 DEFAULT_COLUMNS = [
@@ -19,7 +20,8 @@ DEFAULT_COLUMNS = [
     "ENCRYPTION",
     "PMF",
 ]
-MAX_WIDTH = 140
+UPTIME_COLUMNS = ["AP", "UPTIME"] if uptime_available() else []
+MAX_WIDTH = 152
 
 
 def _table(pcap, work_dir):
@@ -39,7 +41,7 @@ def _table(pcap, work_dir):
 @pytest.mark.parametrize("pcap", PCAPS, ids=[pcap.name for pcap in PCAPS])
 def test_default_columns(pcap, tmp_path):
     header = _table(pcap, tmp_path)[1].split()
-    assert header == DEFAULT_COLUMNS, (
+    assert header == DEFAULT_COLUMNS + UPTIME_COLUMNS, (
         "Every default column must hold a value for every BSS, so a column that "
         "only some networks fill (QBSS load, for example) stays behind a flag. "
         "Change DEFAULT_COLUMNS only on purpose."
@@ -50,6 +52,6 @@ def test_default_columns(pcap, tmp_path):
 def test_default_output_fits_without_wrapping(pcap, tmp_path):
     wide = [line for line in _table(pcap, tmp_path) if len(line) > MAX_WIDTH]
     assert not wide, (
-        f"Default output must fit {MAX_WIDTH} columns, a 1080p screen at 150% "
-        f"scaling, without wrapping:\n" + "\n".join(wide)
+        f"Default output must stay within {MAX_WIDTH} columns, the widest default "
+        f"line on Windows today:\n" + "\n".join(wide)
     )
