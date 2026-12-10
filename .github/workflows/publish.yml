@@ -136,3 +136,35 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  exe:
+    needs: [release, release_event, build]
+    if: >-
+      always() &&
+      needs.build.result == 'success' &&
+      (needs.release.result == 'success' || needs.release.result == 'skipped') &&
+      (needs.release_event.result == 'success' || needs.release_event.result == 'skipped') &&
+      (needs.release.outputs.publish == 'true' ||
+       needs.release_event.outputs.publish == 'true')
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release.outputs.tag || needs.release_event.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build lswifi.exe
+        run: |
+          python -m pip install . pyinstaller==6.22.3
+          python -m PyInstaller --onefile --name lswifi lswifi\__main__.py
+      - name: Smoke test lswifi.exe
+        run: dist\lswifi.exe --version
+      - name: Upload lswifi.exe to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$env:TAG" dist\lswifi.exe --clobber --repo "$env:GITHUB_REPOSITORY"
