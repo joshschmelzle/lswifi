@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from tests.test_json_contract import PCAPS, ROOT
+from tests.test_json_contract import PCAPS
 
 DEFAULT_COLUMNS = [
     "SSID",
