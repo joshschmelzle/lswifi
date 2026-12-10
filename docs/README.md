@@ -17,12 +17,6 @@ Reference
 - [CAPABILITY_LOGIC.md](CAPABILITY_LOGIC.md): the information element and capability rules behind the SECURITY, AUTH, ENCRYPTION, PMF, and amendments columns. The three platforms decode with these rules.
 - [KNOWN_ISSUES.md](KNOWN_ISSUES.md): reproducible driver and API bugs with field reports; the entries are Windows-era. Per-platform limitations are in MACOS.md and LINUX.md instead.
 
-Maintainer procedures
----------------------
-
-- [internal/WORKFLOW.md](internal/WORKFLOW.md): dev loop, tox, lint, typing, and the release handoff.
-- [internal/PUBLISHING.md](internal/PUBLISHING.md): exe builds, PyPI upload, tagging, releases.
-
 Working notes
 -------------
 
