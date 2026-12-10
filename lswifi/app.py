@@ -1234,6 +1234,7 @@ class lswifi:
                 #   1. value, 2. header and alignment (left, center, right), 3. subheader
 
                 if args.json:
+                    uptime_text = str(bss.uptime).strip()
                     json_out.append(
                         {
                             "timestamp": client.last_scan_time_iso,
@@ -1274,8 +1275,8 @@ class lswifi:
                             "ssid": str(bss.ssid),
                             "stations": str(bss.stations),
                             **(
-                                {"uptime": str(bss.uptime).strip()}
-                                if show_uptime
+                                {"uptime": uptime_text}
+                                if show_uptime and uptime_text != "--"
                                 else {}
                             ),
                             "utilization": str(bss.utilization).strip(),
@@ -1366,7 +1367,9 @@ class lswifi:
                 ),
             )
             csv_out = sorted(csv_out, key=lambda row: uptime_sort_key(row["uptime"]))
-            json_out = sorted(json_out, key=lambda row: uptime_sort_key(row["uptime"]))
+            json_out = sorted(
+                json_out, key=lambda row: uptime_sort_key(row.get("uptime"))
+            )
         else:  # sort by RSSI
             out_results = sorted(
                 out_results,
