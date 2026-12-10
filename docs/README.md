@@ -17,26 +17,6 @@ Reference
 - [CAPABILITY_LOGIC.md](CAPABILITY_LOGIC.md): the information element and capability rules behind the SECURITY, AUTH, ENCRYPTION, PMF, and amendments columns. The three platforms decode with these rules.
 - [KNOWN_ISSUES.md](KNOWN_ISSUES.md): reproducible driver and API bugs with field reports; the entries are Windows-era. Per-platform limitations are in MACOS.md and LINUX.md instead.
 
-Contributing
-------------
-
-- [STYLEGUIDE.md](STYLEGUIDE.md): output, dependency, and naming rules for code changes.
-
-Maintainer procedures
----------------------
-
-- [internal/WORKFLOW.md](internal/WORKFLOW.md): dev loop, tox, lint, typing, and the release handoff.
-- [internal/PUBLISHING.md](internal/PUBLISHING.md): exe builds, PyPI upload, tagging, releases.
-
-Working notes
--------------
-
-Scratch files kept for project history, not documentation. Some entries predate the Python 3.11 floor and the macOS and Linux backends.
-
-- [internal/TODO.md](internal/TODO.md)
-- [internal/IDEAS.md](internal/IDEAS.md)
-- [internal/NOTES.md](internal/NOTES.md): radio reference notes, largely unrelated to lswifi code.
-
 Assets
 ------
 

@@ -307,7 +307,7 @@ FAQs
 Contributing
 ------------
 
-Want to contribute? Thanks! Please take a few moments to [read our contributing notes](https://github.com/joshschmelzle/lswifi/blob/main/CONTRIBUTING.md) and check out the [authors and credits here](https://github.com/joshschmelzle/lswifi/blob/main/AUTHORS.md). The other project docs live in [docs/](https://github.com/joshschmelzle/lswifi/tree/main/docs): [style guide](https://github.com/joshschmelzle/lswifi/blob/main/docs/STYLEGUIDE.md), [known issues](https://github.com/joshschmelzle/lswifi/blob/main/docs/KNOWN_ISSUES.md), [capability logic](https://github.com/joshschmelzle/lswifi/blob/main/docs/CAPABILITY_LOGIC.md), and the [changelog](https://github.com/joshschmelzle/lswifi/blob/main/HISTORY.md).
+Want to contribute? Thanks! Please take a few moments to [read our contributing notes](https://github.com/joshschmelzle/lswifi/blob/main/CONTRIBUTING.md) and check out the [authors and credits here](https://github.com/joshschmelzle/lswifi/blob/main/AUTHORS.md). The other project docs live in [docs/](https://github.com/joshschmelzle/lswifi/tree/main/docs): [known issues](https://github.com/joshschmelzle/lswifi/blob/main/docs/KNOWN_ISSUES.md), [capability logic](https://github.com/joshschmelzle/lswifi/blob/main/docs/CAPABILITY_LOGIC.md), and the [changelog](https://github.com/joshschmelzle/lswifi/blob/main/HISTORY.md).
 
 License
 -------

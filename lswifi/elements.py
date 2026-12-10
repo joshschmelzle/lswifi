@@ -679,6 +679,7 @@ class WirelessNetworkBss:
             )
         return information_elements
 
+    @staticmethod
     def decode_bytefile_ies(bytes):
         information_elements = []
         for eid, elength, edata in iter_elements(bytes):
@@ -2309,6 +2310,7 @@ class WirelessNetworkBss:
             self.amendments.append("r")
         return ""
 
+    @staticmethod
     def __parse_supported_operating_classes_element(element_data):
         body = list(memoryview(element_data))
         return f"Current Operating Class: {body[0]}"
@@ -2318,6 +2320,7 @@ class WirelessNetworkBss:
             self.amendments.append("k")
         return ""
 
+    @staticmethod
     def __parse_multiple_bssid_element(element_data):
         body = list(memoryview(element_data))
         return f"Max BSSID Indicator: {body[0]}"
@@ -2332,6 +2335,7 @@ class WirelessNetworkBss:
                     self.amendments.append("v")
         return out
 
+    @staticmethod
     def __parse_symbol_proprietary(element_data):
         body = list(memoryview(element_data))
         zero, one, two = [body[i] for i in [0, 1, 2]]
@@ -2688,6 +2692,7 @@ class WirelessNetworkBss:
 
         return base_out
 
+    @staticmethod
     def __parse_rsn_extension(element_data):
         body = list(memoryview(element_data))
 
@@ -4154,6 +4159,7 @@ class WirelessNetworkBss:
                 break
         return out
 
+    @staticmethod
     def __parse_tx_power_envelope(edata):
         """
         802.11-2020 Tx Power Envelope (9.4.2.161)
@@ -4238,6 +4244,7 @@ class WirelessNetworkBss:
 
         return "\n".join(lines)
 
+    @staticmethod
     def __parse_overlapping_bss_scan_parameters_element(edata):
         """
         the Overlapping BSS Scan Parameters element is used by an AP to indicate the values to be used by BSS
@@ -4252,6 +4259,7 @@ class WirelessNetworkBss:
         obss_scan_activity_threshold = edata[12] + edata[13]
         return f"Scan Passive Dwell: {obss_scan_passive_dwell}\nScan Active Dwell: {obss_scan_active_dwell}\nChannel Width Trigger Scan Interval: {bss_channel_width_trigger_scan_interval}\nScan Passive Total Per Channel: {obss_scan_passive_total_per_channel}\nScan Active Total Per Channel: {obss_scan_active_total_per_channel}\nWidth Channel Transition Delay Factor: {bss_width_channel_transition_delay_factor}\nScan Activity Threshold: {obss_scan_activity_threshold}"
 
+    @staticmethod
     def __parse_management_mic(edata):
         """
         Parse Management MIC element (MME) per 802.11-2020 9.4.2.54.
@@ -4325,6 +4333,7 @@ class WirelessNetworkBss:
             self.amendments.append("s")
         return ""
 
+    @staticmethod
     def __parse_ap_channel_report_element(edata, elength):
         """
         the AP Channel Report element contains a list of channels where a STA is likely to find an AP.
@@ -4803,6 +4812,7 @@ class WirelessNetworkBss:
             self.amendments.append("d")
         return f"{country}"
 
+    @staticmethod
     def __parse_dsss_parameter_set_element(edata):
         return f"{int.from_bytes(edata, 'little')}"
 
@@ -4826,6 +4836,7 @@ class WirelessNetworkBss:
         120: "UHR PHY",
     }
 
+    @staticmethod
     def __parse_rates(edata):
         """
         Parse Supported Rates and BSS Membership Selectors element (IE 1 or IE 50).
@@ -4853,6 +4864,7 @@ class WirelessNetworkBss:
                     supported_rates += f" {format_rate(rate_to_mbps(_byte))}"
         return supported_rates
 
+    @staticmethod
     def __parse_ssid_element(edata):
         """
         The SSID element indicates the identity of an ESS or IBSS.

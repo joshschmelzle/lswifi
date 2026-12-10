@@ -1,2 +1,4 @@
 include README-PYPI.md LICENSE
 graft requirements
+graft tests
+global-exclude __pycache__ *.py[cod]

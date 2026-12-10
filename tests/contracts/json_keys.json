@@ -1,0 +1,178 @@
+{
+  "decode_row": {
+    "amendments": [
+      "list"
+    ],
+    "apname": [
+      "string"
+    ],
+    "bss_type": [
+      "string"
+    ],
+    "bssid": [
+      "string"
+    ],
+    "channel_frequency": [
+      "string"
+    ],
+    "channel_number": [
+      "string"
+    ],
+    "channel_width": [
+      "string"
+    ],
+    "connected": [
+      "bool"
+    ],
+    "country_code": [
+      "string"
+    ],
+    "ies": [
+      "list"
+    ],
+    "ies_extension": [
+      "list"
+    ],
+    "interface_mac": [
+      "string"
+    ],
+    "modes": [
+      "list"
+    ],
+    "phy_type": [
+      "string"
+    ],
+    "pmf": [
+      "string"
+    ],
+    "rates_basic": [
+      "list"
+    ],
+    "rates_data": [
+      "list"
+    ],
+    "rssi": [
+      "string"
+    ],
+    "security": [
+      "string"
+    ],
+    "security_generation": [
+      "string"
+    ],
+    "spatial_streams": [
+      "string"
+    ],
+    "ssid": [
+      "string"
+    ],
+    "stations": [
+      "string"
+    ],
+    "timestamp": [
+      "string"
+    ],
+    "uptime": [
+      "null",
+      "string"
+    ],
+    "utilization": [
+      "string"
+    ]
+  },
+  "scan_file_row": {
+    "amendments": [
+      "list"
+    ],
+    "apname": [
+      "string"
+    ],
+    "bss_type": [
+      "string"
+    ],
+    "bssid": [
+      "string"
+    ],
+    "channel_frequency": [
+      "string"
+    ],
+    "channel_number": [
+      "string"
+    ],
+    "channel_width": [
+      "string"
+    ],
+    "connected": [
+      "bool"
+    ],
+    "country_code": [
+      "string"
+    ],
+    "ies": [
+      "list"
+    ],
+    "ies_extension": [
+      "list"
+    ],
+    "interface_mac": [
+      "string"
+    ],
+    "modes": [
+      "list"
+    ],
+    "phy_type": [
+      "string"
+    ],
+    "pmf": [
+      "string"
+    ],
+    "rates_basic": [
+      "list"
+    ],
+    "rates_data": [
+      "list"
+    ],
+    "rssi": [
+      "string"
+    ],
+    "security": [
+      "string"
+    ],
+    "security_generation": [
+      "string"
+    ],
+    "spatial_streams": [
+      "string"
+    ],
+    "ssid": [
+      "string"
+    ],
+    "stations": [
+      "string"
+    ],
+    "timestamp": [
+      "string"
+    ],
+    "uptime": [
+      "null",
+      "string"
+    ],
+    "utilization": [
+      "string"
+    ]
+  },
+  "scan_file_top_level": [
+    "lswifi",
+    "scan_data"
+  ],
+  "watchevents_common_keys": [
+    "timestamp",
+    "interface_mac",
+    "event",
+    "bssid",
+    "freq_mhz",
+    "ssid",
+    "ssid_hex",
+    "rssi"
+  ]
+}

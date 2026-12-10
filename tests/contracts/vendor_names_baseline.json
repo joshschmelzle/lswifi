@@ -1,0 +1,108 @@
+{
+  "lswifi/app.py": {
+    "e73b79a0b10f": 1
+  },
+  "lswifi/constants.py": {
+    "08e2207d9765": 2,
+    "1be463f912c9": 2,
+    "2fcc9256ec11": 2,
+    "35ab2b8fa9e0": 2,
+    "373ac021a2c0": 2,
+    "3b75b3d1a0e3": 2,
+    "5d7f056e9310": 2,
+    "69a56cdf2ee4": 1,
+    "7ae9124bce80": 2,
+    "87358859430d": 2,
+    "af69032f4a93": 4,
+    "d7aba0f660c4": 1,
+    "db041e4c61cf": 2,
+    "de09c12648bc": 2,
+    "e383b7c53698": 2,
+    "e73b79a0b10f": 5,
+    "f31639a23c74": 2
+  },
+  "lswifi/elements.py": {
+    "1be463f912c9": 2,
+    "23ee73604094": 2,
+    "2fcc9256ec11": 4,
+    "5d7f056e9310": 3,
+    "676cb75018ed": 2,
+    "6e3551b92f29": 3,
+    "9054966f3df0": 2,
+    "d7aba0f660c4": 2,
+    "e383b7c53698": 2,
+    "e73b79a0b10f": 11,
+    "f0ece703585e": 2,
+    "f31639a23c74": 1
+  },
+  "tests/ap-names/Beacon-AerohiveHostname.pcap": {
+    "6e3551b92f29": 1
+  },
+  "tests/ap-names/Beacon-Cisco-AP-Name-v1-v2.pcapng": {
+    "e73b79a0b10f": 1
+  },
+  "tests/ap-names/Beacon-Mikrotik-Routerboard-AP-Name.pcap": {
+    "1be463f912c9": 1,
+    "f0ece703585e": 1
+  },
+  "tests/ap-names/Beacon-NoAerohiveHostname.pcap": {
+    "6e3551b92f29": 1
+  },
+  "tests/ap-names/Beacon-Ubiquiti.pcapng": {
+    "e383b7c53698": 1
+  },
+  "tests/caps/analiti-wifi-scan-session-8860754832576562657.pcapng": {
+    "3530139612ca": 1
+  },
+  "tests/caps/pwnagotchi_beacon.pcapng": {
+    "e24d458051bb": 1
+  },
+  "tests/caps/roku.pcap": {
+    "db041e4c61cf": 1
+  },
+  "tests/caps/wifi7aruba755-10.7.2.0.pcapng": {
+    "2fcc9256ec11": 1
+  },
+  "tests/caps/wifi7unifi.pcapng": {
+    "25aec3597b11": 1
+  },
+  "tests/ies/mikrotik-2g-ext-rates.ies": {
+    "f0ece703585e": 1
+  },
+  "tests/ies/wifi7-aruba-2g-rnr.ies": {
+    "2fcc9256ec11": 1
+  },
+  "tests/ies/wifi7-unifi-5g-rnr.ies": {
+    "25aec3597b11": 1
+  },
+  "tests/test_backends.py": {
+    "25aec3597b11": 12,
+    "2fcc9256ec11": 25,
+    "f0ece703585e": 2
+  },
+  "tests/test_capability_decode.py": {
+    "25aec3597b11": 1
+  },
+  "tests/test_decode.py": {
+    "25aec3597b11": 5,
+    "2fcc9256ec11": 1,
+    "e383b7c53698": 2
+  },
+  "tests/test_elements.py": {
+    "25aec3597b11": 23,
+    "2fcc9256ec11": 18
+  },
+  "tests/test_json_contract.py": {
+    "2fcc9256ec11": 2
+  },
+  "tests/test_json_export.py": {
+    "2fcc9256ec11": 10
+  },
+  "tests/test_macos_backend.py": {
+    "2fcc9256ec11": 6
+  },
+  "tests/test_pcap.py": {
+    "25aec3597b11": 1,
+    "2fcc9256ec11": 3
+  }
+}
