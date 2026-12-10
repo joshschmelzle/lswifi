@@ -6,7 +6,7 @@ UNRELEASED
 
 Breaking `--json` changes:
 
-- Scan `--json` leaves out `uptime` when AP uptime is unavailable or unknown, instead of writing `null` or `"--"`. Old: `"uptime": null` in every row on macOS and Linux, and `"uptime": "--"` on Windows for a network with unknown uptime. New: the key is absent. The table and CSV are unchanged. Read `uptime` with a default.
+- Scan `--json` leaves out `uptime` when AP uptime is unavailable or unknown, instead of writing `null` or `"--"`. Old: `"uptime": null` in every row on macOS and Linux, and `"uptime": "--"` on Windows for a network with unknown uptime. New: the key is absent. The table and CSV are unchanged. Read `uptime` with a default (#229).
 
 RELEASED
 --------
