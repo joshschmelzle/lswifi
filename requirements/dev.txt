@@ -43,14 +43,16 @@ idna==3.20
     # via requests
 iniconfig==2.1.0
     # via pytest
-librt==0.16.0
+librt==0.17.0
     # via mypy
 mock==5.2.0
     # via -r tests.in
-mypy==2.4.1
+mypy==2.5.0
     # via -r typing.in
-mypy-extensions==1.1.0
-    # via mypy
+mypy-extensions==1.2.0
+    # via
+    #   librt
+    #   mypy
 nodeenv==1.9.1
     # via pre-commit
 packaging==26.3
