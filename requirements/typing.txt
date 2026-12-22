@@ -6,12 +6,14 @@
 #
 ast-serialize==0.13.1
     # via mypy
-librt==0.16.0
+librt==0.17.0
     # via mypy
-mypy==2.4.1
+mypy==2.5.0
     # via -r typing.in
-mypy-extensions==1.1.0
-    # via mypy
+mypy-extensions==1.2.0
+    # via
+    #   librt
+    #   mypy
 pathspec==1.1.1
     # via mypy
 typing-extensions==4.13.2
